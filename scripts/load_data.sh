@@ -6,7 +6,7 @@
 #SBATCH --time=5:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --mem=16G
+#SBATCH --mem=64G
 #SBATCH --mail-type="ALL"
 #SBATCH --mail-user="jemi2768@colorado.edu"
 #SBATCH --gres=gpu:1
@@ -23,10 +23,12 @@ export OLLAMA_HOST=127.0.0.1:3167
 export OLLAMA_MODELS=/scratch/alpine/jemi2768/ollama/models
 export OLLAMA_FLASH_ATTENTION=1
 
-PROJECT_DIR=/projects/jemi2768/Positionality_Project/
+PROJECT_DIR=/projects/jemi2768/PositionalityProject/
+VENV_DIR=$PROJECT_DIR/venvs/pos_venv
 
 # activate env
-source $PROJECT_DIR/venvs/pos_env/bin/activate
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate $VENV_DIR
 
 # activate server, send server log to outputs folder
 ollama serve > $PROJECT_DIR/outputs/serve_${SLURM_JOB_ID}.log 2>&1 &

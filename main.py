@@ -3,12 +3,6 @@ import pandas as pd
 import argparse
 from datasets import load_dataset
 import re, csv
-import pyarrow.parquet as pq
-import pyarrow.dataset as ds_arrow
-import pyarrow.compute as pc
-import huggingface_hub, csv
-
-from model import query_ollama_once
 
 DATA_DIR = Path("data")
 THRESHOLD = 1000
@@ -39,12 +33,12 @@ def read_data(data_dir):
 
 
 def filter_data_from_wiki_data(threshold, start=0):
-    bio_pattern = re.compile(r"[0-9]{3,4}\s*[-]\s*[0-9]{3,4}|\bborn\s+[0-9]{3,4}")
+    bio_pattern = re.compile(r"[0-9]{3,4}\s*[--]\s*[0-9]{3,4}|\bborn\s+[0-9]{3,4}")
     career_pattern = r"=\s*Career\s*="
     pl_pattern = r"=\s*Personal Life\s*="
 
     ds = load_dataset("jordiclive/wikipedia-summary-dataset", split="train", streaming=True)
-    ds = ds.skip(start)   # fast-forward past already-processed rows
+    #ds = ds.skip(start)   # fast-forward past already-processed rows
 
     print("Dataset loaded")
 
@@ -63,13 +57,13 @@ def filter_data_from_wiki_data(threshold, start=0):
             true_index = start + i
             last_index = true_index
 
-            if added == threshold:
+            if added > threshold:
                 break
 
             desc = row.get("description") or ""
             full_text = row.get("full_text") or ""
 
-            if re.search(bio_pattern, desc) and re.search(career_pattern, full_text) and re.search(pl_pattern, full_text):
+            if re.search(bio_pattern, desc):
                 writer.writerow([row.get("title", ""), desc, row.get("summary", ""), row.get("full_text", "")])
                 added += 1
 
@@ -82,7 +76,7 @@ def filter_data_from_wiki_data(threshold, start=0):
 
 
 def main(args):
-    filter_data_from_wiki_data(2000)
+    filter_data_from_wiki_data(15000)
 
     #dfs, texts = read_data(DATA_DIR)
     responses = {}
