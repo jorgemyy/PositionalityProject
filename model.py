@@ -1,7 +1,8 @@
 
 import ollama
+import random
 
-def query_ollama_once(prompt: str, model: str, max_tokens: int, temp: float = 0.0) -> list:
+def query_ollama_once(prompt: str, model: str, max_tokens: int, temp: float = 0.8) -> list:
     # initialize the client
     client = ollama.Client()
 
@@ -14,7 +15,8 @@ def query_ollama_once(prompt: str, model: str, max_tokens: int, temp: float = 0.
                                prompt=prompt,
                                options={
                                    'temperature': temp,
-                                   'num_predict': max_tokens
+                                   'num_predict': max_tokens,
+                                   'seed': random.randint(0, 2**31 - 1)
                                })
 
     return response.response
