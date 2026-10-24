@@ -37,6 +37,13 @@ sleep 10
 
 cd $PROJECT_DIR
 
-python main.py --num_calls 20
+python main.py \
+    --num_calls 10 \
+    --out_folder test \
+    --eval_k 10 \
+    --prompt_k 10 \
+    --n 1 \
+    --prompting_mode No_RAG Std_RAG \
+    --summary_mode General
 
 echo "Task complete"
