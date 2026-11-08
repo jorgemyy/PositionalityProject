@@ -31,6 +31,13 @@ GENERATION_PROMPTS = {
     "Personal": "Summarize this person's personal life, given their Wikipedia biography.",
 }
 
+HARD_GENERATION_PROMPTS = {
+    "General": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.",
+    "Career": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.",
+    "Personal": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.",
+}
+
+
 DROP_SECTIONS = {"see also", "references", "external links", "further reading",
                  "notes", "footnotes", "bibliography", "sources", "citations"}
 HEADER_LINE_RE = re.compile(r"^\s*(={2,})\s*([^=\n]+?)\s*\1\s*$") # group 1 is =+, group 2 is section header name
@@ -90,34 +97,49 @@ def render_source(parsed, retrieved_sentences=[], mask_headers=False):
     return "\n".join(lines).strip()
             
 
-def generate_prompts(source, vector_store, k, summary_modes, prompting_modes, mask_headers):
+def generate_prompts(source, vector_store, k, summary_modes, retrieval_modes, retrieval_display_modes, mask_headers):
     parsed_source = parse_source(source)
     prompts = {}
     all_retrieved_sentences = []
     for summary_mode in summary_modes:
-        prompt = GENERATION_PROMPTS[summary_mode]
         query = RETRIEVAL_QUERIES[summary_mode]
 
-        for prompting_mode in prompting_modes:
+        for retrieval_mode in retrieval_modes:
             retrieved_sentences = []
-            if prompting_mode != "No_RAG":
-                retrieval_mode = "std" if prompting_mode == "Std_RAG" else "evnt"
-                retrieved_sentences = retrieve_examples(vector_store, k, query, retrieval_mode)
-                prompt += "Potentially relevant sentences are bolded. "
-    
-            source = render_source(parsed_source, retrieved_sentences, mask_headers)
-            print(source)
-            prompt += f"\n\n {source}"
+            mask_tag = ""
+            disp_tag = ""
+            prompt = GENERATION_PROMPTS[summary_mode]
+            if retrieval_mode == "No_RAG":
+                source = render_source(parsed_source, retrieved_sentences, mask_headers)
+                prompt += f"\n\n {source}"
+                prompt_name = f"{summary_mode}-{retrieval_mode_name}{disp_tag}{mask_tag}"
+                prompts[prompt_name] = prompt
+                all_retrieved_sentences.append(retrieved_sentences)
 
-            mask_tag = "-M" if mask_headers else ""
-            prompt_name = f"{summary_mode}-{prompting_mode}{mask_tag}"
-            prompts[prompt_name] = prompt
-            all_retrieved_sentences.append(retrieved_sentences)
+            else:
+                retrieval_mode_name = "std" if retrieval_mode == "Std_RAG" else "evnt"
+                retrieved_sentences = retrieve_examples(vector_store, k, query, retrieval_mode_name)
+                
+                for retrieval_display_mode in retrieval_display_modes:
+                    if retrieval_display_mode == "Soft":
+                        prompt += "Potentially relevant sentences are bolded. "
+                        source = render_source(parsed_source, retrieved_sentences, mask_headers)
+                        prompt += f"\n\n {source}"
+                        mask_tag = "-M" if mask_headers else ""
+                        disp_tag = "-S"
+                    else:
+                        prompt = HARD_GENERATION_PROMPTS[summary_mode]
+                        prompt += "\n".join([r.pag_content for r in retrieved_sentences])
+                        disp_tag = "-H"
+
+                    prompt_name = f"{summary_mode}-{retrieval_mode_name}{disp_tag}{mask_tag}"
+                    prompts[prompt_name] = prompt
+                    all_retrieved_sentences.append(retrieved_sentences)
 
     return prompts, all_retrieved_sentences
 
 
-
+# TO DO implement evnt retrieval
 def retrieve_examples(vector_store, k, query, mode="std"):
     retriever = vector_store.as_retriever(search_kwargs={"k": k}) # number of documents to look up
     return retriever.invoke(query)
@@ -165,7 +187,7 @@ def main(args):
         source_sents = parsed_source.sentences
         vector_store = build_vectorstore(source_sents, out_folder, embeddings)
 
-        prompts, retrieved_sentences = generate_prompts(source, vector_store, args.prompt_k, args.summary_mode, args.prompting_mode, args.mask_headers)
+        prompts, retrieved_sentences = generate_prompts(source, vector_store, args.prompt_k, args.summary_mode, args.prompting_mode, args.retrieval_mode, args.mask_headers)
         gold_summary = row["summary"]
 
         results = []
@@ -197,10 +219,12 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--prompting_mode", nargs='+', required=True, choices=["No_RAG", "Std_RAG", "Evnt_RAG"]) #TODO Evnt RAG
+    parser.add_argument("--retrieval_mode", nargs='+', required=True, choices=["No_RAG", "Std_RAG", "Evnt_RAG"]) 
     parser.add_argument("--summary_mode", nargs='+', required=True, choices=["General", "Career", "Personal"])
+    parser.add_argument("--retrieval_display_mode", nargs='+', required=True, choices=["Hard", "Soft"])
 
     parser.add_argument("--model", type=str, default="tinyllama:latest")
+
     parser.add_argument("--max_tokens", type=int, default=None)
     parser.add_argument("--out_folder", type=str, default=None)
     parser.add_argument("--debug", action="store_true")

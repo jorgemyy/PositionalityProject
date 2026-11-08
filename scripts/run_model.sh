@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account=blanca-clearlab2 --partition=blanca-clearlab2 --qos=blanca-clearlab2
-#SBATCH --job-name=load_data
+#SBATCH --job-name=run_model
 #SBATCH --output=outputs/%x-%j.out
 #SBATCH --error=outputs/%x-%j.err
 #SBATCH --time=5:00:00

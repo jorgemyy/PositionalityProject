@@ -1,10 +1,11 @@
 import re
 import csv
 from datasets import load_dataset
+from transformers import DistilBertTokenizer
 
 THRESHOLD = 1000
 
-# load data from huggingface
+# load wiki summary data data from huggingface
 def filter_data_from_wiki_data(threshold, start=0):
     bio_pattern = re.compile(r"[0-9]{3,4}\s*[--]\s*[0-9]{3,4}|\bborn\s+[0-9]{3,4}")
 
