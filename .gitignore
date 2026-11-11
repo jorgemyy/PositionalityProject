@@ -1,0 +1,4 @@
+__pycache__/
+.DS_Store
+data/bio_splits/
+data/timebank_1_2/
