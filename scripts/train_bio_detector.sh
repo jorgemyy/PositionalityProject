@@ -22,6 +22,8 @@ module load cuda
 export OLLAMA_HOST=127.0.0.1:3167
 export OLLAMA_MODELS=/scratch/alpine/jemi2768/ollama/models
 export OLLAMA_FLASH_ATTENTION=1
+export WANDB_PROJECT=wikibio-events
+export WANDB_RUN_GROUP=$SLURM_JOB_ID
 
 PROJECT_DIR=/projects/jemi2768/PositionalityProject/
 VENV_DIR=$PROJECT_DIR/venvs/pos_venv
@@ -37,7 +39,7 @@ sleep 10
 
 cd $PROJECT_DIR
 
-python main.py \
+python train_bio_detector.py \
     --epochs 1 \
     --n_trials 1
 

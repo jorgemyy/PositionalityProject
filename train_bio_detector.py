@@ -3,13 +3,18 @@ import wandb
 import gc
 import torch
 import argparse
+import nltk 
+import os
+import xml.etree.ElementTree as ET
+from nltk.tokenize import TreebankWordTokenizer
 from sklearn.metrics import precision_recall_fscore_support
 from transformers import DataCollatorForTokenClassification, AutoTokenizer, AutoModelForTokenClassification, Trainer, TrainingArguments, set_seed
-from datasets import load_dataset, DatasetDict, Dataset
+from datasets import load_dataset, DatasetDict, Dataset, concatenate_datasets, load_from_disk
 
 MODEL = "distilbert-base-uncased"
 tokenizer = AutoTokenizer.from_pretrained(MODEL)
 collator = DataCollatorForTokenClassification(tokenizer)
+tb_tok = TreebankWordTokenizer()
 wandb.login()
 
 def wikibio_sentences(positive=("EVENT",)):
@@ -22,20 +27,78 @@ def wikibio_sentences(positive=("EVENT",)):
         for _, g in df.groupby(["doc", "sentence"], sort=False)
     ])
 
-def build_splits(seed=42):
-    ds = wikibio_sentences()
 
-    a = ds.train_test_split(test_size=0.4, seed=seed)
-    b = a["test"].train_test_split(test_size=0.5, seed=seed)
+def timebank_sentences(path):
+    datasets = []
+    for root, dirs, files in os.walk(path):
+        for filename in files:
+            datasets.append(timebank_sentences_from_doc(os.path.join(root, filename)))
+    return concatenate_datasets(datasets)
+
+
+def timebank_sentences_from_doc(path):
+    root = ET.parse(path).getroot()
+    text, spans = flatten(root)
+    if spans:
+        cut = text.rfind("\n", 0, spans[0][0]) + 1   # start of the line with the first event
+        text = text[cut:]
+        spans = [(s - cut, e - cut) for s, e in spans]
+    return label_sentences(text, spans)
+
+def flatten(text_el):
+    parts, spans, pos = [], [], 0
+    def walk(el):
+        nonlocal pos
+        if el.text:
+            parts.append(el.text)
+            pos += len(el.text)
+        for child in el:
+            start = pos
+            walk(child)
+            if child.tag == "EVENT":
+                spans.append((start, pos))
+            if child.tail:
+                parts.append(child.tail)
+                pos += len(child.tail)
+    walk(text_el)
+    return "".join(parts), spans
+
+def label_sentences(text, spans):
+    out, cursor = [], 0
+    for sent in nltk.sent_tokenize(text):
+        sent_idx = text.find(sent, cursor) #start from cursor
+        if sent_idx == -1:
+            raise ValueError(f"Could not locate sentence: {sent}")
+        cursor = sent_idx + len(sent)
+        tokens, labels = [], []
+        for span_start, span_end in tb_tok.span_tokenize(sent):
+            span_start_shifted, span_end_shifted = sent_idx + span_start, sent_idx + span_end
+            tokens.append(sent[span_start:span_end])
+            labels.append(int(any(span_start_shifted < e and span_end_shifted > s for s, e in spans)))
+        if tokens: 
+            out.append({"tokens": tokens, "labels": labels})
+    return Dataset.from_list(out)
+
+
+def load_splits(enc_path):
+    return load_from_disk(enc_path)
+
+
+def build_splits(tb_path, enc_path, seed=42):
+    wikibio_ds = wikibio_sentences()
+    timebank_ds = timebank_sentences(tb_path)
+
+    wiki_train_test = wikibio_ds.train_test_split(test_size=2/3, seed=seed)
+    wiki_test_dev = wiki_train_test["test"].train_test_split(test_size=0.5, seed=seed)
+    train = concatenate_datasets([timebank_ds, wiki_train_test["train"]]).shuffle(seed=seed)
     ds_splits = DatasetDict({
-        "train": a["train"],
-        "test": b["train"],
-        "dev": b["test"]
+        "train": train,
+        "test": wiki_test_dev["train"],
+        "dev": wiki_test_dev["test"]
     })
 
     def encode(batch):
-        enc = tokenizer(batch["tokens"], is_split_into_words=True,
-                        truncation=True, max_length=128)
+        enc = tokenizer(batch["tokens"], is_split_into_words=True, truncation=True, max_length=128)
         all_labels = []
         for i, word_labels in enumerate(batch["labels"]):
             prev, out = None, []
@@ -47,7 +110,8 @@ def build_splits(seed=42):
         return enc
 
     enc = ds_splits.map(encode, batched=True, remove_columns=ds_splits["train"].column_names)
-    return ds_splits, enc
+    enc.save_to_disk(f"{enc_path}")
+    return enc
 
 
 def compute_metrics(p):                                
@@ -95,12 +159,15 @@ def make_objective(enc, epochs):
 
 
 def inspect_hyper_params(args):
-    raw, enc = build_splits()
+    if os.path.exists(args.enc_split_path):
+        enc = load_splits(args.enc_split_path)
+    else:
+        enc = build_splits(args.tb_data_path, args.enc_split_path, args.seed)
     study = optuna.create_study(direction="maximize")
     study.optimize(make_objective(enc, args.epochs), n_trials=args.n_trials)
     print(study.best_params, study.best_value)
     print(study.trials_dataframe())
-    return study, raw, enc
+    return study, enc
 
 
 def final_run(seed, params, enc, epochs=5):
@@ -114,11 +181,9 @@ def final_run(seed, params, enc, epochs=5):
 
 
 def train_model(args):
-    study, raw, enc = inspect_hyper_params(args)
+    study, enc = inspect_hyper_params(args)
     results = final_run(args.seed, study.best_params, enc, args.epochs)
-    for m in ["test_precision", "test_recall", "test_f1"]:
-        v = results[m]
-        print(f"{m}: {v:.3f}")
+    print(results)
 
 
 if __name__ == "__main__":
@@ -127,6 +192,8 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--n_trials", type=int, default=10)
+    parser.add_argument("--tb_data_path", type=str, default="data/timebank_1_2/data/timeml")
+    parser.add_argument("--enc_split_path", type=str, default="data/bio_splits")
 
     args = parser.parse_args()
     train_model(args)
