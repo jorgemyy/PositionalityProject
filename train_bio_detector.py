@@ -7,7 +7,8 @@ import nltk
 import os
 import xml.etree.ElementTree as ET
 from nltk.tokenize import TreebankWordTokenizer
-from sklearn.metrics import precision_recall_fscore_support
+from datetime import datetime
+from sklearn.metrics import precision_recall_fscore_support, f1_score
 from transformers import DataCollatorForTokenClassification, AutoTokenizer, AutoModelForTokenClassification, Trainer, TrainingArguments, set_seed
 from datasets import load_dataset, DatasetDict, Dataset, concatenate_datasets, load_from_disk
 
@@ -90,11 +91,13 @@ def build_splits(tb_path, enc_path, seed=42):
 
     wiki_train_test = wikibio_ds.train_test_split(test_size=2/3, seed=seed)
     wiki_test_dev = wiki_train_test["test"].train_test_split(test_size=0.5, seed=seed)
-    train = concatenate_datasets([timebank_ds, wiki_train_test["train"]]).shuffle(seed=seed)
+    tb_train_eval = timebank_ds.train_test_split(test_size=0.1, seed=seed)
+    train = concatenate_datasets([tb_train_eval["train"], wiki_train_test["train"]]).shuffle(seed=seed)
     ds_splits = DatasetDict({
         "train": train,
         "test": wiki_test_dev["train"],
-        "dev": wiki_test_dev["test"]
+        "dev": wiki_test_dev["test"],
+        "tb_eval": tb_train_eval["test"]
     })
 
     def encode(batch):
@@ -116,10 +119,11 @@ def build_splits(tb_path, enc_path, seed=42):
 
 def compute_metrics(p):                                
     logits, labels = p
-    preds, mask = logits.argmax(-1), labels != -100
-    pr, rc, f1, _ = precision_recall_fscore_support(
-        labels[mask], preds[mask], average="binary", pos_label=1)
-    return {"precision": pr, "recall": rc, "f1": f1}
+    preds = logits.argmax(-1)
+    mask = labels != -100
+    y, yhat = labels[mask], preds[mask]
+    pr, rc, f1, _ = precision_recall_fscore_support(y, yhat, average="binary", pos_label=1)
+    return {"precision": pr, "recall": rc, "f1": f1, "macro_f1": f1_score(y, yhat, average="macro")}
 
 
 # factories for training
@@ -133,24 +137,24 @@ def make_args(out_dir, lr, bs, seed, run_name, epochs=5):
         learning_rate=lr, per_device_train_batch_size=bs,
         per_device_eval_batch_size=64, num_train_epochs=epochs,
         weight_decay=0.01, logging_steps=10, save_total_limit=1,
-        load_best_model_at_end=True, metric_for_best_model="f1",
+        load_best_model_at_end=True, metric_for_best_model="wikibio_f1",
         greater_is_better=True, report_to="wandb", run_name=run_name, seed=seed)
 
 def make_trainer(enc, args):
     set_seed(args.seed)
     return Trainer(model=new_model(), args=args, train_dataset=enc["train"],
-                   eval_dataset=enc["dev"], data_collator=collator,
+                   eval_dataset={"wikibio": enc["dev"], "timebank": enc["tb_eval"]}, data_collator=collator,
                    processing_class=tokenizer,
                    compute_metrics=compute_metrics)
 
-def make_objective(enc, epochs):
+def make_objective(enc, epochs, timestamp):
     def objective(trial):
         lr = trial.suggest_float("learning_rate", 1e-5, 5e-5, log=True)
         bs = trial.suggest_categorical("batch_size", [8, 16, 32])
-        args = make_args(f"./results/trial_{trial.number}", lr, bs, 42, f"trial-{trial.number}", epochs)
+        args = make_args(f"./results/{timestamp}/trials/trial_{trial.number}", lr, bs, 42, f"trial-{trial.number}", epochs)
         trainer = make_trainer(enc, args)
         trainer.train()
-        f1 = trainer.evaluate()["eval_f1"]
+        f1 = trainer.evaluate()["eval_wikibio_f1"]
         wandb.finish()
         del trainer; gc.collect(); torch.cuda.empty_cache()
         return f1
@@ -158,31 +162,32 @@ def make_objective(enc, epochs):
 
 
 
-def inspect_hyper_params(args):
+def inspect_hyper_params(args, timestamp):
     if os.path.exists(args.enc_split_path):
         enc = load_splits(args.enc_split_path)
     else:
         enc = build_splits(args.tb_data_path, args.enc_split_path, args.seed)
     study = optuna.create_study(direction="maximize")
-    study.optimize(make_objective(enc, args.epochs), n_trials=args.n_trials)
+    study.optimize(make_objective(enc, args.epochs, timestamp), n_trials=args.n_trials)
     print(study.best_params, study.best_value)
     print(study.trials_dataframe())
     return study, enc
 
 
-def final_run(seed, params, enc, epochs=5):
-    args = make_args(f"./final/seed{seed}", params["learning_rate"], params["batch_size"], seed, f"final-seed{seed}", epochs)
+def final_run(seed, params, enc, timestamp, epochs=5):
+    args = make_args(f"./results/{timestamp}/final-seed{seed}", params["learning_rate"], params["batch_size"], seed, f"final-seed{seed}", epochs)
     trainer = make_trainer(enc, args)
     trainer.train()
     metrics = trainer.evaluate(enc["test"])
-    trainer.save_model(f"./final/seed{seed}/best")
+    trainer.save_model(f"./results/{timestamp}/final-seed{seed}")
     wandb.finish()
     return metrics
 
 
 def train_model(args):
-    study, enc = inspect_hyper_params(args)
-    results = final_run(args.seed, study.best_params, enc, args.epochs)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+    study, enc = inspect_hyper_params(args, timestamp)
+    results = final_run(args.seed, study.best_params, enc, timestamp, args.epochs)
     print(results)
 
 

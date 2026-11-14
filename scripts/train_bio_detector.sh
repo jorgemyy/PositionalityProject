@@ -40,7 +40,7 @@ sleep 10
 cd $PROJECT_DIR
 
 python train_bio_detector.py \
-    --epochs 1 \
-    --n_trials 1
+    --epochs 5 \
+    --n_trials 5
 
 echo "Task complete"

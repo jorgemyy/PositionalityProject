@@ -3,3 +3,4 @@ __pycache__/
 data/bio_splits/
 data/timebank_1_2/
 test.ipynb
+venv/
