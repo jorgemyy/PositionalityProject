@@ -1,32 +1,249 @@
-import os
-import matplotlib.pyplot as plt
 import nltk
 import re
-import math
+import random
 import numpy as np
-from matplotlib.lines import Line2D
+from dataclasses import dataclass
+from tqdm import tqdm
 
-MAIN_HEADER_RE = re.compile(r"(?<!=)==[^=\n]+==(?!=)")
+from model import query_ollama_once
+from retrieval import retrieve_examples
+from vector import build_vectorstore
 
-def get_most_represented_source_sentences(summary_sents, source_sents, vs, count_dict, nli_model, embeddings, k, threshold=0.5):
-    pairs = []
+@dataclass
+class ParsedSource:
+    sentences: list
+    headers: dict # {idx of first sentence after the header: header title}
+    blocks: list  # used for rendering, stores blanks, headers, and text differently
+
+RETRIEVAL_QUERIES = {
+    "General": "biography overview, major life events, accomplishments",
+    "Career": "career, profession, occupation, work history, achievements, awards",
+    "Personal": "personal life, family, marriage, relationships, upbringing",
+}
+
+GENERATION_PROMPTS = {
+    "General": "Summarize this Wikipedia biography.",
+    "Career": "Summarize this person's career, given their Wikipedia biography.",
+    "Personal": "Summarize this person's personal life, given their Wikipedia biography.",
+}
+
+HARD_GENERATION_PROMPTS = {
+    "General": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.",
+    "Career": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.",
+    "Personal": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.",
+}
+
+
+DROP_SECTIONS = {"see also", "references", "external links", "further reading", "notes", "footnotes", "bibliography", "sources", "citations"}
+HEADER_LINE_RE = re.compile(r"^\s*(={2,})\s*([^=\n]+?)\s*\1\s*$") # group 1 is =+, group 2 is section header name
+
+
+# Generate nested dictionary for each prompt configuration. Save this to json, then return a nested dict version
+# mask_tag -> summary_mode -> retrieval_mode -> retrieval_display_mode -> Prompt (str)
+#                                                                         Results (dict)
+#                                               Retrieved (list)          
+def get_results(source, gold_summary, out_folder, embeddings, title, ps, es, debug=False):
+    parsed_source = parse_source(source)
+    vector_store = build_vectorstore(parsed_source.sentences, out_folder, embeddings, title)
+
+    results = {}
+
+    for mask_header in ps.mask_headers:
+        mask_tag = "Masked" if mask_header else "Unmasked"
+        results[mask_tag] = {}
+        for summary_mode in ps.summary_modes:
+            query = RETRIEVAL_QUERIES[summary_mode]
+            prompt = GENERATION_PROMPTS[summary_mode]
+
+            # get No RAG baseline
+            source = render_source(parsed_source, mask_headers=ps.mask_headers)
+            base_prompt = prompt + f"\n\n {source}"
+            results[mask_tag][summary_mode] = {}
+            results[mask_tag][summary_mode]["No RAG"] = {}
+            results[mask_tag][summary_mode]["No RAG"]["None"] = {}
+            results[mask_tag][summary_mode]["No RAG"]["None"]["Prompt"] = base_prompt
+            results[mask_tag][summary_mode]["No RAG"]["None"]["Results"] = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], vector_store, es, ps, debug)
+
+            for retrieval_mode in ps.retrieval_modes:
+                retrieved_sentences = retrieve_examples(vector_store, ps.prompt_k, query, retrieval_mode)
+                results[mask_tag][summary_mode][retrieval_mode] = {}
+
+                retrieved_indices = [r.metadata["idx"] for r in retrieved_sentences]
+                source = render_source(parsed_source, retrieved_indices, mask_header)
+                
+                for retrieval_display_mode in ps.retrieval_display_modes:
+                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode] = {}
+
+                    if retrieval_display_mode == "Hard": 
+                        if mask_header != ps.mask_headers[0]: # masking does effectively nothing for hard retrieval
+                            other_mask_tag = "Masked" if ps.mask_headers[0] else "Unmasked"
+                            other_mask_path = results[other_mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]
+                            results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = other_mask_path["Prompt"]
+                            results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = other_mask_path["Results"]
+                            continue
+                        else:
+                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n".join([r.page_content for r in retrieved_sentences])
+
+                    else:
+                        prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"
+                
+                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = prompt_vers
+                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = get_results_from_prompt(prompt_vers, gold_summary, parsed_source, source, retrieved_indices, vector_store, es, ps, debug)
+
+    return results
+
+
+
+# get rid of bolded words, headers, see unwanted sections.
+# Also find main headers with their corresponding sentence num
+def parse_source(source):
+    source = re.sub(r"\*\*(.+?)\*\*", r"\1", source) #remove existing bold
+
+    sentences, headers, blocks = [], {}, []
+    skip_section = False
+    for line in source.splitlines():
+        m = HEADER_LINE_RE.match(line)
+        if m:
+            header_level, header_name = len(m.group(1)), m.group(2).strip("=")
+            if header_level == 2: # main header
+                skip_section = header_name.lower() in DROP_SECTIONS
+                if not skip_section:
+                    headers[len(sentences)] = header_name
+            if not skip_section:
+                blocks.append(("header", line.strip()))
+            continue
+            
+        if skip_section:
+            continue
+        if not line.strip():
+            blocks.append(("blank", None))
+            continue
+
+        sents = nltk.sent_tokenize(line)
+        blocks.append(("text", list(range(len(sentences), len(sentences) + len(sents)))))
+        sentences.extend(sents)
+    
+    return ParsedSource(sentences, headers, blocks)
+                
+    
+# get the source to give to the prompt, bolding any retrieved elements
+def render_source(parsed, retrieved_indices = [], mask_headers=False):
+    lines = []
+    for block_type, block in parsed.blocks:
+        if block_type == "header":
+            if not mask_headers:
+                lines.append(block)
+        elif block_type == "blank":
+            lines.append("")
+        else: #bold retrieved
+            lines.append(" ".join(f"**{parsed.sentences[i]}**" if i in retrieved_indices else parsed.sentences[i]for i in block))
+    return "\n".join(lines).strip()
+
+
+# get results dictionary for a given prompt
+def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retrieved_indices, vector_store, es, ps, debug):
+    count_dict, sum_results = generate_eval_summary_results(prompt, gold_summary, parsed_source.sentences, source, retrieved_indices, vector_store, es, ps, debug=debug)
+    rouge1_f1 = np.array([d["Rouge"]["rouge1"].fmeasure for d in sum_results])
+    rouge2_f1 = np.array([d["Rouge"]["rouge2"].fmeasure for d in sum_results])
+    #summac = np.array([d["SummaC"] for d in sum_results])
+    perc_unat = np.array([d["Summary Unattribution Percentage"] for d in sum_results])
+    perc_ret_at = np.array([d["Retrieved Sentence Attribution Percentage"] for d in sum_results])
+    perc_unret_at = np.array([d["Unretrieved Sentence Attribution Percentage"] for d in sum_results])
+    ret_at_share = np.array([d["Retrieved Sentence Attribution Share"] for d in sum_results])
+
+    if debug:
+        return {"Rouge 1 F1 Avg": random.random(),
+            "Rouge 1 F1 Std": random.uniform(0,0.1),
+            "Rouge 2 F1 Avg": random.random(),
+            "Rouge 2 F1 Std": random.uniform(0,0.1),
+            #"SummaC Conv Avg": random.random,
+            #"SummaC Conv Std": random.uniform(0,0.1),
+            "Summary Unattribution % Avg": random.random(),
+            "Summary Unattribution % Std": random.uniform(0,0.1),
+            "Retrieved Sentence Attribution % Avg": random.random(),
+            "Retrieved Sentence Attribution % Std": random.uniform(0,0.1),
+            "Unretrieved Sentence Attribution % Avg": random.random(),
+            "Unretrieved Sentence Attribution % Std": random.uniform(0,0.1),
+            "Retrieved Sentence Attribution Share Avg": random.random(),
+            "Retrieved Sentence Attribution Share Std": random.uniform(0,0.1),
+            "Retrieved": retrieved_indices,
+            "Count Dict": count_dict,
+            "Len Source Sents": len(parsed_source.sentences),
+            "Headers": parsed_source.headers}
+    
+
+    return {"Rouge 1 F1 Avg": np.mean(rouge1_f1),
+            "Rouge 1 F1 Std": np.std(rouge1_f1),
+            "Rouge 2 F1 Avg": np.mean(rouge2_f1),
+            "Rouge 2 F1 Std": np.std(rouge2_f1),
+            #"SummaC Conv Avg": np.mean(summac),
+            #"SummaC Conv Std": np.std(summac),
+            "Summary Unattribution % Avg": np.mean(perc_unat),
+            "Summary Unattribution % Std": np.std(perc_unat),
+            "Retrieved Sentence Attribution % Avg": np.mean(perc_ret_at),
+            "Retrieved Sentence Attribution % Std": np.std(perc_ret_at),
+            "Unretrieved Sentence Attribution % Avg": np.mean(perc_unret_at),
+            "Unretrieved Sentence Attribution % Std": np.std(perc_unret_at),
+            "Retrieved Sentence Attribution Share Avg": np.mean(ret_at_share),
+            "Retrieved Sentence Attribution Share Std": np.std(ret_at_share),
+            "Retrieved": retrieved_indices,
+            "Count Dict": count_dict,
+            "Len Source Sents": len(parsed_source.sentences),
+            "Headers": parsed_source.headers}
+
+
+# call model and get count_dict and summary scores 
+def generate_eval_summary_results(prompt, gold_summary, source_sents, source, retrieved_indices, vector_store, es, ps, debug=False, threshold = 0.25):
+    count_dict = {}
+    sum_results = []
+    for i in tqdm(range(es.num_calls), desc='Generating Summaries', total=es.num_calls):
+        summary = query_ollama_once(prompt, ps.model, ps.max_tokens) if not debug else gold_summary
+        summary_sents = nltk.sent_tokenize(summary)
+
+        count_dict, attributions, unatributed_count = get_most_represented_source_sentences(summary_sents, source_sents, vector_store, count_dict, es, threshold)
+        attributed_count = len(attributions) - unatributed_count
+        retrieved_attributions = 0
+        for src_idx, count in count_dict.items():
+            if src_idx in retrieved_indices:
+                retrieved_attributions += count
+
+        sum_perc_unattributed = unatributed_count/len(attributions)
+        ret_perc_attributed = retrieved_attributions/len(attributions)
+        unret_perc_attributed = (attributed_count - retrieved_attributions)/len(attributions)
+        ret_attribution_share = retrieved_attributions/attributed_count if attributed_count != 0 else 0
+        sum_results.append({
+            "Rouge": es.scorer.score(gold_summary, summary),
+            #"SummaC": model_conv.score([source], [summary]),
+            "Summary Unattribution Percentage": sum_perc_unattributed,
+            "Retrieved Sentence Attribution Percentage":ret_perc_attributed,
+            "Unretrieved Sentence Attribution Percentage": unret_perc_attributed,
+            "Retrieved Sentence Attribution Share": ret_attribution_share
+        })
+
+    return count_dict, sum_results
+
+
+# Get count_dict for most represented source sentences, also reporting attribution tuples and number unattributed 
+def get_most_represented_source_sentences(summary_sents, source_sents, vs, count_dict, es, threshold=0.5):
+    pairs = [] # source_sent, summary_sent. Note this order because we check if the source entails the summary.
     owners = [] # summary_idx, source_idx
+
     # find k most similar to reduce cost, because most entailments will also be semantically similar
-    if k:
+    if es.eval_k:
         print("Embedding summary")
-        query_vecs = embeddings.embed_documents(summary_sents)  
+        query_vecs = vs.embeddings.embed_documents(summary_sents)
         print("Embedded summary")
         pairs, owners = [], []
         for s_idx, vec in enumerate(query_vecs):
-            for doc in vs.similarity_search_by_vector(vec, k=k):
-                pairs.append((doc.page_content, summary_sents[s_idx]))
+            for doc in vs.similarity_search_by_vector(vec, k=es.eval_k):
+                pairs.append((doc.page_content, summary_sents[s_idx])) # each summary sent gets k source candidates
                 owners.append((s_idx, doc.metadata["idx"]))
     else:
         pairs = [(src, summ) for summ in summary_sents for src in source_sents]
         owners = [(s, i) for s in range(len(summary_sents)) for i in range(len(source_sents))]
 
     print("Predicting entailments")
-    scores = nli_model.predict(pairs)[:, 1]
+    scores = es.nli_model.predict(pairs)[:, 1]
     print("Predicted entailments")
     
     candidates = {i: {} for i in range(len(summary_sents))}
@@ -47,7 +264,7 @@ def get_most_represented_source_sentences(summary_sents, source_sents, vs, count
         best_idx = max(cands, key=cands.get)
         best_score = cands[best_idx]
 
-        if best_score >= threshold:
+        if best_score >= threshold: # update running count for source sentence
             count_dict[best_idx] = count_dict.get(best_idx, 0) + 1
             attributions.append((sum_sent, best_idx, best_score))
         else:
@@ -55,75 +272,3 @@ def get_most_represented_source_sentences(summary_sents, source_sents, vs, count
             attributions.append((sum_sent, None, best_score))
 
     return count_dict, attributions, unattributed_count
-
-
-def plot_histogram(count_dict, title, out_folder):
-    plt.bar(count_dict.keys(), count_dict.values(), color='skyblue', edgecolor='black', alpha=0.7)
-
-    plt.title(f"Heat map for {title}")
-    plt.xlabel('Source Sentences')
-    plt.ylabel('Frequency (Count)')
-
-    if not out_folder:
-        plt.show()
-    else:
-        path = os.path.join(out_folder, f"out_plot.png")
-        plt.savefig(path)
-
-
-
-def plot_sentence_representation(results, headers, title, n, out_folder, retrieved_sentences=None, ncols=3, sharey=True):
-    count_dicts = [r["Count Dict"] for r in results]
-    prompt_names = [r["Prompt"] for r in results]
-   
-    if retrieved_sentences is None:
-        retrieved_sentences = [None] * len(count_dicts)
-
-    k = len(count_dicts)
-    nrows = math.ceil(k / ncols)
-    fig, axes = plt.subplots(nrows, ncols, figsize=(6 * ncols, 3 * nrows), sharex=True, sharey=sharey, squeeze=False, layout="constrained")
-    flat = axes.ravel()
-
-    any_retrieved = False
-    x = np.arange(n)
-    for ax, counts, label, retrieved in zip(flat, count_dicts, prompt_names, retrieved_sentences):
-        values = [counts.get(i, 0) for i in range(n)]
-        ax.bar(x, values, width=1.0, color="skyblue", edgecolor="black", linewidth=0.3, alpha=0.7)
-
-        for i, header in headers.items():
-            ax.axvline(i - 0.5, color="black", linestyle="--", linewidth=0.8)
-            ax.text(i - 0.3, 0.98, header, rotation=90, ha="left", va="top", fontsize=7, transform=ax.get_xaxis_transform())
-
-        # retrieved sentences as red dots just below this panel's axis
-        if retrieved:
-            any_retrieved = True
-            hit_idx = sorted({r.metadata["idx"] for r in retrieved})
-            ax.scatter(hit_idx, [-0.04] * len(hit_idx), color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
-
-        ax.set_title(label, fontsize=10)
-        ax.set_xlim(-0.5, n - 0.5)
-
-    # hide unused panels (e.g. 7 plots in a 3x3 grid)
-    for ax in flat[k:]:
-        ax.set_visible(False)
-
-    # label only the outer axes
-    for ax in axes[-1, :]:
-        ax.set_xlabel("Sentence index")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Count")
-
-    if any_retrieved:
-        fig.legend(handles=[Line2D([], [], marker="o", color="red", markeredgecolor="white",
-                                   linestyle="", label="Retrieved for prompt")],
-                   loc="outside lower right", frameon=False)
-
-    fig.suptitle(f"Heat map for {title}", fontsize=20)
-
-    if not out_folder:
-        plt.show()
-    else:
-        os.makedirs(out_folder, exist_ok=True)
-        fig.savefig(os.path.join(out_folder, f"{title}.png"))
-
-    return fig, axes

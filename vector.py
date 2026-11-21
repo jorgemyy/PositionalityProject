@@ -10,7 +10,7 @@ from langchain_core.documents import Document
 
 BATCH_SIZE = 50
 
-def build_vectorstore(lookup_sents: list, db_location: str , embeddings):
+def build_vectorstore(lookup_sents, db_location, embeddings, title):
     #specify databse location
     add_documents = not os.path.exists(db_location)
 
@@ -30,7 +30,7 @@ def build_vectorstore(lookup_sents: list, db_location: str , embeddings):
 
     # create vector store
     vector_store = Chroma(
-        collection_name = "few_shot_examples",
+        collection_name = title,
         persist_directory=db_location,
         embedding_function=embeddings
     )

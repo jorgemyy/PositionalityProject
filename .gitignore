@@ -4,3 +4,7 @@ data/bio_splits/
 data/timebank_1_2/
 test.ipynb
 venv/
+PairedRL/
+timebank_sents/
+LDC2006T08.tgz
+LDC2006T08.tml
