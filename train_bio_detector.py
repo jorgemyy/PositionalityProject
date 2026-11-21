@@ -18,9 +18,10 @@ collator = DataCollatorForTokenClassification(tokenizer)
 tb_tok = TreebankWordTokenizer()
 wandb.login()
 
+# Load wikibio sentences into the format {tokens: [], labels: []}
 def wikibio_sentences(positive=("EVENT",)):
     df = load_dataset("marco-stranisci/wikibio", split="train").to_pandas()
-    df = df[df["token"].notna() & (df["token"].str.strip() != "")]
+    df = df[df["token"].notna() & (df["token"].str.strip() != "")] #filter dataset just in case
     df["is_event"] = df["label"].isin(positive).astype(int)
     df["doc"] = (df["sentence"].diff() < 0).cumsum()
     return Dataset.from_list([
@@ -29,23 +30,27 @@ def wikibio_sentences(positive=("EVENT",)):
     ])
 
 
+# Load timebank sentences into the format {tokens: [], labels: []}
 def timebank_sentences(path):
     datasets = []
-    for root, dirs, files in os.walk(path):
+    for root, dirs, files in os.walk(path): # walk through each tml doc and concatenate them
         for filename in files:
             datasets.append(timebank_sentences_from_doc(os.path.join(root, filename)))
     return concatenate_datasets(datasets)
 
 
+# for a given tml doc, get the format {tokens: [], labels: []}
 def timebank_sentences_from_doc(path):
     root = ET.parse(path).getroot()
     text, spans = flatten(root)
     if spans:
-        cut = text.rfind("\n", 0, spans[0][0]) + 1   # start of the line with the first event
+        cut = text.rfind("\n", 0, spans[0][0]) + 1   # start of the line with the first event (ignoring metadata at the top)
         text = text[cut:]
         spans = [(s - cut, e - cut) for s, e in spans]
     return label_sentences(text, spans)
 
+
+# break down text into spans of each event
 def flatten(text_el):
     parts, spans, pos = [], [], 0
     def walk(el):
@@ -58,12 +63,14 @@ def flatten(text_el):
             walk(child)
             if child.tag == "EVENT":
                 spans.append((start, pos))
-            if child.tail:
+            if child.tail: #continue with tail
                 parts.append(child.tail)
                 pos += len(child.tail)
     walk(text_el)
     return "".join(parts), spans
 
+
+# label sentences into {tokens: [], labels: []} based on text and spans marking events
 def label_sentences(text, spans):
     out, cursor = [], 0
     for sent in nltk.sent_tokenize(text):
@@ -81,10 +88,12 @@ def label_sentences(text, spans):
     return Dataset.from_list(out)
 
 
+# load encoded tokens from disk
 def load_splits(enc_path):
     return load_from_disk(enc_path)
 
 
+# build and save encoded data from timebank and wikibio data
 def build_splits(tb_path, enc_path, seed=42):
     wikibio_ds = wikibio_sentences()
     timebank_ds = timebank_sentences(tb_path)
@@ -97,7 +106,7 @@ def build_splits(tb_path, enc_path, seed=42):
         "train": train,
         "test": wiki_test_dev["train"],
         "dev": wiki_test_dev["test"],
-        "tb_eval": tb_train_eval["test"]
+        "tb_eval": tb_train_eval["test"] #used to monitor model's performance on only tb data
     })
 
     def encode(batch):
@@ -106,7 +115,7 @@ def build_splits(tb_path, enc_path, seed=42):
         for i, word_labels in enumerate(batch["labels"]):
             prev, out = None, []
             for w in enc.word_ids(i):
-                out.append(-100 if (w is None or w == prev) else word_labels[w])
+                out.append(-100 if (w is None or w == prev) else word_labels[w]) #only label first subword, will mask out -100 labels
                 prev = w
             all_labels.append(out)
         enc["labels"] = all_labels
@@ -117,6 +126,7 @@ def build_splits(tb_path, enc_path, seed=42):
     return enc
 
 
+# custom compute metrics for training
 def compute_metrics(p):                                
     logits, labels = p
     preds = logits.argmax(-1)
@@ -147,6 +157,7 @@ def make_trainer(enc, args):
                    processing_class=tokenizer,
                    compute_metrics=compute_metrics)
 
+# use trials to find the best hyperparameters
 def make_objective(enc, epochs, timestamp):
     def objective(trial):
         lr = trial.suggest_float("learning_rate", 1e-5, 5e-5, log=True)
@@ -161,7 +172,7 @@ def make_objective(enc, epochs, timestamp):
     return objective
 
 
-
+# build or load encoding, create a study, optimize parameters and return the study
 def inspect_hyper_params(args, timestamp):
     if os.path.exists(args.enc_split_path):
         enc = load_splits(args.enc_split_path)
@@ -174,6 +185,7 @@ def inspect_hyper_params(args, timestamp):
     return study, enc
 
 
+# train and evaluate model
 def final_run(seed, params, enc, timestamp, epochs=5):
     args = make_args(f"./results/{timestamp}/final-seed{seed}", params["learning_rate"], params["batch_size"], seed, f"final-seed{seed}", epochs)
     trainer = make_trainer(enc, args)
@@ -184,6 +196,7 @@ def final_run(seed, params, enc, timestamp, epochs=5):
     return metrics
 
 
+# first find best hyperparams, then use these to train and evaluate model
 def train_model(args):
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     study, enc = inspect_hyper_params(args, timestamp)

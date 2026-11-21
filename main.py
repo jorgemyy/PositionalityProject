@@ -3,15 +3,18 @@ import os
 import json
 import pandas as pd
 from dataclasses import dataclass
-
+from datetime import datetime
 from rouge_score import rouge_scorer
 from sentence_transformers import CrossEncoder
 from langchain_huggingface import HuggingFaceEmbeddings
 #from summac.model_summac import SummaCConv
 
 from evaluate import get_results
+from cluster import label_bio_events
 
 HUG_EMBEDDING_MODEL = "sentence-transformers/all-mpnet-base-v2"
+DATA_FILE = "bios_filtered.csv.gz"
+PER_BIO_REPOS = "per_bio_repos"
 
 @dataclass
 class PromptSettings:
@@ -59,7 +62,7 @@ def main(args):
                       scorer,
                       args.num_calls)
 
-    df = pd.read_csv('data/bios_filtered.csv.gz')
+    df = pd.read_csv(os.path.join(args.data_folder, DATA_FILE))
     if args.bio:
         rows = df[df["title"].isin(args.bio)]
     else:
@@ -71,12 +74,19 @@ def main(args):
         source = row["full_text"]
         gold_summary = row["summary"]
 
-        out_folder = os.path.join(args.out_folder, title) if args.out_folder else None
-        all_results[title] = get_results(source, gold_summary, out_folder, embeddings, title, ps, es, args.debug)
+        bio_data_folder = os.path.join(args.data_folder, PER_BIO_REPOS, title)
+        os.makedirs(bio_data_folder, exist_ok=True)
 
-    if args.out_folder:
-        with open(os.path.join(args.out_folder,f"output.json"), "w") as f:
-            json.dump(all_results, f, indent=4)
+        test_to_bio_events = label_bio_events(source)
+        with open(os.path.join(bio_data_folder, "bio_event_probs.json"), "w") as f:
+            json.dump(test_to_bio_events, f, indent=4)
+
+        all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, args.debug)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+    file_name = f"out{"-D" if args.debug else ""}-{timestamp}.json" 
+    with open(os.path.join(args.results_folder,file_name), "w") as f:
+        json.dump(all_results, f, indent=4)
     
 
 if __name__ == "__main__":
@@ -90,11 +100,14 @@ if __name__ == "__main__":
     parser.add_argument("--model", type=str, default="tinyllama:latest")
 
     parser.add_argument("--max_tokens", type=int, default=None)
-    parser.add_argument("--out_folder", type=str, default=None)
-    parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--results_folder", type=str, default='results')
+    parser.add_argument("--data_folder", type=str, default='data')
+
     parser.add_argument("--num_calls", type=int, default=1) # number of calls per source
     parser.add_argument("--eval_k", type=int, default=10) # number of retrieved elements to speed up evaluation
     parser.add_argument("--prompt_k", type=int, default=10) # number of retrieved elements for standard rag mode
+
+    parser.add_argument("--debug", action="store_true")
 
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--n", type=int) # number of articles to look at

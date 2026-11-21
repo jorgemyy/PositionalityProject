@@ -23,7 +23,26 @@ except (OSError, ValueError) as err:
     st.stop()
 
 
-# pick configuration
+# output sentence attribution tab
+PER_ROW = 3
+MAX_PANELS = 6
+def sentence_attribution():
+    st.header("Compare Sentence Representations")
+
+    n_panels = int(st.sidebar.number_input("Configurations to compare", min_value=1, max_value=MAX_PANELS, value=1))
+    for row in range(0, n_panels, PER_ROW):
+        for j, col in enumerate(st.columns(min(PER_ROW, n_panels - row))):
+            i = row + j
+            with col:
+                path, leaf = pick(data, f"panel{i}")
+                if isinstance(leaf, dict) and "Results" in leaf:
+                    title = "/".join(path)
+                    show_sentence_representation(leaf, title)
+                else:
+                    st.info("No results at this selection.")
+
+
+# allow the user to define the path through the nested dictionaries
 def pick(node, key):
     path = []
     while isinstance(node, dict) and "Results" not in node:
@@ -33,11 +52,13 @@ def pick(node, key):
         path.append(choice)
         node = node[choice]
 
+        # there is no diplay mode for no rag
         if choice == "No RAG":
             path.append("None")
             node = node["None"]
 
     return path, node
+
 
 # output sentence representation, prompt, and df 
 def show_sentence_representation(leaf, title):
@@ -52,7 +73,7 @@ def show_sentence_representation(leaf, title):
             st.text(leaf["Prompt"][:2000])
 
 
-# consolidate averages and standard deviations
+# consolidate averages and standard deviations into an expander df
 def get_df_to_show(metrics):
     df_to_show = {}
     for k, v in metrics.items():
@@ -63,30 +84,11 @@ def get_df_to_show(metrics):
     return df_to_show
 
 
-# output sentence attribution tab
-PER_ROW = 3
-def sentence_attribution():
-    st.header("Compare Sentence Representations")
-
-    n_panels = int(st.sidebar.number_input("Configurations to compare", min_value=1, max_value=6, value=1))
-    for row in range(0, n_panels, PER_ROW):
-        for j, col in enumerate(st.columns(min(PER_ROW, n_panels - row))):
-            i = row + j
-            with col:
-                path, leaf = pick(data, f"panel{i}")
-                if isinstance(leaf, dict) and "Results" in leaf:
-                    title = "/".join(path)
-                    show_sentence_representation(leaf, title)
-                else:
-                    st.info("No results at this selection.")
-
-
 # Yield each result leaf and its experimental configuration
 def iter_results(data):
     for subject, mask_dict in data.items():
         for mask, summary_dict in mask_dict.items():
             for summary, retrieval_dict in summary_dict.items():
-
                 for retrieval, retrieval_data in retrieval_dict.items():
                     for display, leaf in retrieval_data.items():
                         if "Results" not in leaf:
@@ -104,20 +106,19 @@ def iter_results(data):
 
 records = list(iter_results(data))
 
+# get order preserved sets of options from records
 subjects = list(dict.fromkeys(r["Subject"] for r in records))
 masked =  list(dict.fromkeys(r["Mask Mode"] for r in records))
 summaries = list(dict.fromkeys(r["Summary Mode"] for r in records))
 retrievals = list(dict.fromkeys(r["Retrieval Mode"] for r in records))
 displays = list(dict.fromkeys(r["Retrieval Display Mode"] for r in records if r["Retrieval Display Mode"] != "None"))
-metrics = list(sorted({k for r in records for k in r["Results"] if "Avg" in k}))
+metrics = list(sorted({k[:-4] for r in records for k in r["Results"] if "Avg" in k}))
 
 
 # output metric comparison tab
 def metric_comparisons():
-    # -----------------------------------------
-    # VIEW 1: MASKING COMPARISON
-    # -----------------------------------------
 
+    # VIEW 1: MASKING COMPARISON
     st.header("1. Effect of Header Masking")
 
     col1, col2, col3 = st.columns(3)
@@ -133,18 +134,15 @@ def metric_comparisons():
 
     # Only use soft RAG or No RAG results
     soft_display = next((d for d in displays if "soft" in str(d).lower()), None)
-
     mask_records = [r for r in records if r["Subject"] == subject and r["Summary Mode"] == summary
         and (r["Retrieval Mode"] == "No RAG" or r["Retrieval Display Mode"] == soft_display)]
 
-    out1 = grouped_comparison(mask_records, metric, x_level="Mask Mode", hue_level="Retrieval Mode", title=f"{subject}/{summary}/{metric}: {" vs ".join(masked)}")
+    out1 = grouped_comparison(mask_records, f"{metric} Avg", x_level="Mask Mode", hue_level="Retrieval Mode", title=f"{subject}/{summary}/{metric}: {" vs ".join(masked)}")
     st.pyplot(out1)
 
     st.divider()
 
-    # -----------------------------------------
     # VIEW 2: SUMMARY TYPE COMPARISON
-    # -----------------------------------------
 
     st.header("2. Effect of Summary Type")
 
@@ -164,14 +162,12 @@ def metric_comparisons():
 
     summary_records = [r for r in records if r["Subject"] == subject and r["Mask Mode"] == mask and r["Retrieval Mode"] == retrieval]
 
-    out2 = grouped_comparison(summary_records, metric, x_level="Summary Mode", hue_level="Retrieval Display Mode", title=f"{subject}/{retrieval}/{metric}: {" vs ".join(summaries)}")
+    out2 = grouped_comparison(summary_records, f"{metric} Avg", x_level="Summary Mode", hue_level="Retrieval Display Mode", title=f"{subject}/{retrieval}/{metric}: {" vs ".join(summaries)}")
     st.pyplot(out2)
 
     st.divider()
 
-    # -----------------------------------------
     # VIEW 3: RETRIEVAL STRATEGY COMPARISON
-    # -----------------------------------------
 
     st.header("3. Effect of Retrieval Strategy")
 
@@ -191,11 +187,11 @@ def metric_comparisons():
 
     retrieval_records = [r for r in records if r["Subject"] == subject and r["Mask Mode"] == mask and r["Summary Mode"] == summary]
 
-    out3 = grouped_comparison(retrieval_records, metric, x_level="Retrieval Mode", hue_level="Retrieval Display Mode", title=f"{subject}/{summary}/{metric}: {" vs ".join(retrievals)}")
+    out3 = grouped_comparison(retrieval_records, f"{metric} Avg", x_level="Retrieval Mode", hue_level="Retrieval Display Mode", title=f"{subject}/{summary}/{metric}: {" vs ".join(retrievals)}")
     st.pyplot(out3)
 
 
-
+# compare across biographies for a given configuration
 def bio_comparisons():
     st.header("Compare Biographies")
 
@@ -228,7 +224,7 @@ def bio_comparisons():
     ]
 
     # Compare biographies along x-axis
-    out = grouped_comparison(bio_records, metric, x_level="Subject", hue_level="Retrieval Display Mode", title=f"{metric} Across Biographies")
+    out = grouped_comparison(bio_records, f"{metric} Avg", x_level="Subject", hue_level="Retrieval Display Mode", title=f"{metric} Across Biographies")
     st.pyplot(out)
 
 tab1, tab2, tab3 = st.tabs([

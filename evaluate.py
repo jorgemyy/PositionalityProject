@@ -1,6 +1,7 @@
 import nltk
 import re
 import random
+import os
 import numpy as np
 from dataclasses import dataclass
 from tqdm import tqdm
@@ -18,7 +19,7 @@ class ParsedSource:
 RETRIEVAL_QUERIES = {
     "General": "biography overview, major life events, accomplishments",
     "Career": "career, profession, occupation, work history, achievements, awards",
-    "Personal": "personal life, family, marriage, relationships, upbringing",
+    "Personal": "personal life, family, marriage, relationships, upbringing, childhood",
 }
 
 GENERATION_PROMPTS = {
@@ -42,9 +43,10 @@ HEADER_LINE_RE = re.compile(r"^\s*(={2,})\s*([^=\n]+?)\s*\1\s*$") # group 1 is =
 # mask_tag -> summary_mode -> retrieval_mode -> retrieval_display_mode -> Prompt (str)
 #                                                                         Results (dict)
 #                                               Retrieved (list)          
-def get_results(source, gold_summary, out_folder, embeddings, title, ps, es, debug=False):
+def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, debug=False):
     parsed_source = parse_source(source)
-    vector_store = build_vectorstore(parsed_source.sentences, out_folder, embeddings, title)
+    vs_data_folder = os.path.join(data_folder,"vs")
+    vector_store = build_vectorstore(parsed_source.sentences, vs_data_folder, embeddings, title)
 
     results = {}
 
@@ -75,14 +77,14 @@ def get_results(source, gold_summary, out_folder, embeddings, title, ps, es, deb
                     results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode] = {}
 
                     if retrieval_display_mode == "Hard": 
-                        if mask_header != ps.mask_headers[0]: # masking does effectively nothing for hard retrieval
+                        if mask_header != ps.mask_headers[0]: # masking does effectively nothing for hard retrieval, so repeat first results to cut runtime
                             other_mask_tag = "Masked" if ps.mask_headers[0] else "Unmasked"
                             other_mask_path = results[other_mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]
                             results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = other_mask_path["Prompt"]
                             results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = other_mask_path["Results"]
                             continue
                         else:
-                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n".join([r.page_content for r in retrieved_sentences])
+                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r.page_content}" for i, r in enumerate(retrieved_sentences)])
 
                     else:
                         prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"

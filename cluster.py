@@ -9,6 +9,7 @@ tokenizer = AutoTokenizer.from_pretrained(REPO)
 model = AutoModelForTokenClassification.from_pretrained(REPO).eval()
 word_tok = TreebankWordTokenizer()
 
+# splits text into list of sentence indices, words, spans
 def split_text(text):
     out, cursor = [], 0
     for si, sent in enumerate(nltk.sent_tokenize(text)):
@@ -47,4 +48,4 @@ def label_bio_events(text, batch_size=32):
     
 
 if __name__ == "__main__":
-    label_bio_events()
+    label_bio_events("They went to the bank. Then, they got some money.")

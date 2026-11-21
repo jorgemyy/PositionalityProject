@@ -1,13 +1,12 @@
 import os
 import math
-import json
-import argparse
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 
+# plot heat map of sentences
 def plot_sentence_representation(metrics, title):
     count_dict = {int(k): v for k,v in metrics["Count Dict"].items()}
     retrieved = sorted(set(metrics["Retrieved"]))
@@ -33,16 +32,13 @@ def plot_sentence_representation(metrics, title):
     ax.set_xlim(-0.5, n - 0.5)
 
     if retrieved:
-        fig.legend(handles=[Line2D([], [], marker="o", color="red", markeredgecolor="white",
-                                   linestyle="", label="Retrieved for prompt")],
-                   loc="outside upper right", frameon=False)
-    
-    
-    fig.tight_layout()
+        fig.legend(handles=[Line2D([], [], marker="o", color="red", markeredgecolor="white", linestyle="", label="Retrieved for prompt")],
+                   loc="outside lower right", frameon=False)
 
     return fig
 
 
+# plot a given metric at two division levels given by x_level and hue_level
 def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
     fig, ax = plt.subplots(figsize=(10, 5))
     x_values = list(dict.fromkeys(r[x_level] for r in records))
@@ -53,9 +49,10 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
             return None
         return r[hue_level]
 
+    # split into groups at the hue level
     groups = {x: list(dict.fromkeys(hue_of(r) for r in records if r[x_level] == x)) for x in x_values}
     all_hues = list(dict.fromkeys(h for hues in groups.values() for h in hues))
-    real_hues = [h for h in all_hues if h != "None"]
+    real_hues = [h for h in all_hues if h != "None"] # no rag display mode is "None," don't include this in the legend
 
     width = 0.8 / max(len(hues) for hues in groups.values())
 
@@ -67,10 +64,9 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
         hues = groups[x_value]
 
         for j, hue in enumerate(hues):
-            match = next(r for r in records if r[x_level] == x_value and hue_of(r) == hue)
+            match = next(r for r in records if r[x_level] == x_value and hue_of(r) == hue) # find matching results based on config
             results = match["Results"]
-            # Center this group's bars on the tick, using only the bars it really has.
-            position = xi + (j - (len(hues) - 1) / 2) * width
+            position = xi + (j - (len(hues) - 1) / 2) * width #center
             ax.bar(position, results.get(metric, np.nan), width, 
                    yerr=results.get(std_key, 0), capsize=4, color=colors[hue], alpha=0.85)
 
@@ -81,37 +77,12 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
 
     if hue_level is not None and real_hues and len(real_hues) > 1:
         ax.legend(handles=[Patch(color=colors[h], alpha=0.85, label=h) for h in real_hues], title=hue_level)
-    ax.grid(axis="y", alpha=0.25)
 
     fig.tight_layout()
 
     return fig
 
-
 '''
-# turns nested_dict into dataframe
-def nested_dict_to_dataframe(all_results):
-    config_rows = []
-    for title, mask_lvl_dict in all_results.items():
-        for mask_tag, summary_lvl_dict in mask_lvl_dict.items():
-            for summary_tag, retrieval_lvl_dict in summary_lvl_dict.items():
-                for retrieval_tag, retrieval_display_lvl_dict in retrieval_lvl_dict.items():
-                    for retrieval_display_tag, data_dict in retrieval_display_lvl_dict.items():
-                        metrics = data_dict["Results"]
-                        
-                        config_metrics = [title, mask_tag, summary_tag, retrieval_tag, retrieval_display_tag]
-                        config_rows_cols = ["Title", "Mask", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode"]
-
-                        for k, v in metrics.items():
-                            config_metrics.append(v)
-                            config_rows_cols.append(k)
-
-                        config_rows.append(config_metrics)
-
-    return pd.DataFrame(config_rows, columns=config_rows_cols)
-'''
-
-
 # old
 def plot_histogram(count_dict, title, out_folder):
     plt.bar(count_dict.keys(), count_dict.values(), color='skyblue', edgecolor='black', alpha=0.7)
@@ -127,7 +98,7 @@ def plot_histogram(count_dict, title, out_folder):
         plt.savefig(path)
 
 
-# old, for project report
+# old, used for midproject report
 def plot_sentence_representations1(results, headers, title, n, out_folder, retrieved_sentences=None, ncols=3, sharey=True):
     count_dicts = [r["Count Dict"] for r in results]
     prompt_names = [r["Prompt"] for r in results]
@@ -183,12 +154,4 @@ def plot_sentence_representations1(results, headers, title, n, out_folder, retri
         fig.savefig(os.path.join(out_folder, f"{title}.png"))
 
     return fig, axes
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("--json_file", type=str, required=True)
-    args = parser.parse_args()
-
-    plot_graphs(args.json_file)
+'''
