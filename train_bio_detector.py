@@ -6,6 +6,7 @@ import argparse
 import nltk 
 import os
 import xml.etree.ElementTree as ET
+import numpy as np
 from nltk.tokenize import TreebankWordTokenizer
 from datetime import datetime
 from sklearn.metrics import precision_recall_fscore_support, f1_score
@@ -203,6 +204,39 @@ def train_model(args):
     results = final_run(args.seed, study.best_params, enc, timestamp, args.epochs)
     print(results)
 
+REPO = "jorggg/bio"
+#device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+def choose_threshold(args):
+    if os.path.exists(args.enc_split_path):
+        enc = load_splits(args.enc_split_path)
+    else:
+        enc = build_splits(args.tb_data_path, args.enc_split_path, args.seed)
+
+    model = AutoModelForTokenClassification.from_pretrained(REPO)
+    tokenizer = AutoTokenizer.from_pretrained(REPO)
+    trainer = Trainer(
+        model=model,
+        args=TrainingArguments(output_dir="results/tmp_eval", per_device_eval_batch_size=64, report_to="none"),
+        data_collator=DataCollatorForTokenClassification(tokenizer),
+        compute_metrics=compute_metrics,
+    )
+    print(trainer.evaluate(enc["dev"], metric_key_prefix="dev"))
+
+    pd, yd = event_probs(trainer, enc["dev"])
+    test_t = {t: precision_recall_fscore_support(yd, pd >= t, average="macro", zero_division=0)[2] for t in np.arange(0.05, 0.91, 0.05)}
+    print(test_t)
+    t_star = max(test_t, key=test_t.get)
+
+    pt, yt = event_probs(trainer, enc["test"])
+    print(t_star, precision_recall_fscore_support(yt, pt >= t_star, average="macro", zero_division=0)[:3])
+        
+
+def event_probs(trainer, ds):
+    out = trainer.predict(ds)
+    mask = out.label_ids != -100
+    p = torch.softmax(torch.tensor(out.predictions), -1)[..., 1].numpy()
+    return p[mask], out.label_ids[mask]
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -215,3 +249,4 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
     train_model(args)
+    #choose_threshold(args)

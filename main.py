@@ -15,6 +15,7 @@ from cluster import label_bio_events
 HUG_EMBEDDING_MODEL = "sentence-transformers/all-mpnet-base-v2"
 DATA_FILE = "bios_filtered.csv.gz"
 PER_BIO_REPOS = "per_bio_repos"
+BIO_EVENT_NAME = "bio_event_probs.json"
 
 @dataclass
 class PromptSettings:
@@ -76,10 +77,6 @@ def main(args):
 
         bio_data_folder = os.path.join(args.data_folder, PER_BIO_REPOS, title)
         os.makedirs(bio_data_folder, exist_ok=True)
-
-        test_to_bio_events = label_bio_events(source)
-        with open(os.path.join(bio_data_folder, "bio_event_probs.json"), "w") as f:
-            json.dump(test_to_bio_events, f, indent=4)
 
         all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, args.debug)
 

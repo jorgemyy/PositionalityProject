@@ -38,12 +38,15 @@ sleep 10
 cd $PROJECT_DIR
 
 python main.py \
-    --num_calls 10 \
-    --out_folder test \
+    --retrieval_mode 'Std RAG' \
+    --summary_mode General Career Personal \
+    --retrieval_display_mode Hard Soft \
+    --mask_headers True False \
+    --num_calls 1 \
     --eval_k 10 \
     --prompt_k 10 \
     --n 1 \
-    --prompting_mode No_RAG Std_RAG \
-    --summary_mode General
+    --model tinyllama:latest \
+    --debug
 
 echo "Task complete"
