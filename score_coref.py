@@ -212,4 +212,4 @@ if __name__ == "__main__":
         bio_data_folder = os.path.join(args.data_folder, PER_BIO_REPOS, title)
         os.makedirs(bio_data_folder, exist_ok=True)
 
-        score_coref_events(bio_data_folder, source)
+        score_coref_events(bio_data_folder)

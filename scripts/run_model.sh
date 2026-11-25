@@ -3,7 +3,7 @@
 #SBATCH --job-name=run_model
 #SBATCH --output=outputs/%x-%j.out
 #SBATCH --error=outputs/%x-%j.err
-#SBATCH --time=5:00:00
+#SBATCH --time=30:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --mem=64G
@@ -38,15 +38,14 @@ sleep 10
 cd $PROJECT_DIR
 
 python main.py \
-    --retrieval_mode 'Std RAG' \
+    --retrieval_mode 'Std RAG' 'Evnt RAG' \
     --summary_mode General Career Personal \
     --retrieval_display_mode Hard Soft \
     --mask_headers True False \
-    --num_calls 1 \
+    --num_calls 50 \
     --eval_k 10 \
     --prompt_k 10 \
     --n 1 \
-    --model tinyllama:latest \
-    --debug
+    --model tinyllama:latest 
 
 echo "Task complete"

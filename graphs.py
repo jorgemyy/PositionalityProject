@@ -10,8 +10,10 @@ from matplotlib.patches import Patch
 def plot_sentence_representation(metrics, title):
     count_dict = {int(k): v for k,v in metrics["Count Dict"].items()}
     retrieved = sorted(set(metrics["Retrieved"]))
+    retrieved_clusters = metrics["Retrieved Clusters"]
     n = metrics["Len Source Sents"]
     headers = {int(k): v for k,v in metrics["Headers"].items()}
+    colors = plt.cm.tab10.colors
 
     fig, ax = plt.subplots()
 
@@ -26,7 +28,15 @@ def plot_sentence_representation(metrics, title):
 
     # retrieved sentences as red dots just below x axis
     if retrieved:
-        ax.scatter(retrieved, [-0.04] * len(retrieved), color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
+        if not retrieved_clusters:
+            ax.scatter(retrieved, [-0.04] * len(retrieved), color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
+        else:
+            for i, (cluster, indices) in enumerate(retrieved_clusters.items()):
+                if cluster == "Solo":
+                    for j, idx in enumerate(indices):
+                        ax.scatter([idx], [-0.04], color=plt.cm.hsv(j / max(len(indices), 1)), edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
+                else:
+                    ax.scatter(indices, [-0.04] * len(indices), color=colors[i % len(colors)], edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
 
     ax.set_title(title, fontsize=10)
     ax.set_xlim(-0.5, n - 0.5)

@@ -64,10 +64,10 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
             results[mask_tag][summary_mode]["No RAG"] = {}
             results[mask_tag][summary_mode]["No RAG"]["None"] = {}
             results[mask_tag][summary_mode]["No RAG"]["None"]["Prompt"] = base_prompt
-            results[mask_tag][summary_mode]["No RAG"]["None"]["Results"] = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], vector_store, es, ps, debug)
+            results[mask_tag][summary_mode]["No RAG"]["None"]["Results"] = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], {}, vector_store, es, ps, debug)
 
             for retrieval_mode in ps.retrieval_modes:
-                retrieved_sentences, retrieved_indices = retrieve_examples(vector_store, ps.prompt_k, query, parsed_source.sentences, retrieval_mode, cluster_dicts)
+                retrieved_sentences, retrieved_indices, retrieved_clusters = retrieve_examples(vector_store, ps.prompt_k, query, parsed_source.sentences, retrieval_mode, cluster_dicts)
                 results[mask_tag][summary_mode][retrieval_mode] = {}
 
                 source = render_source(parsed_source, retrieved_indices, mask_header)
@@ -89,7 +89,7 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
                         prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"
                 
                     results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = prompt_vers
-                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = get_results_from_prompt(prompt_vers, gold_summary, parsed_source, source, retrieved_indices, vector_store, es, ps, debug)
+                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = get_results_from_prompt(prompt_vers, gold_summary, parsed_source, source, retrieved_indices, retrieved_clusters, vector_store, es, ps, debug)
 
     return results
 
@@ -142,7 +142,7 @@ def render_source(parsed, retrieved_indices = [], mask_headers=False):
 
 
 # get results dictionary for a given prompt
-def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retrieved_indices, vector_store, es, ps, debug):
+def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retrieved_indices, retrieved_clusters, vector_store, es, ps, debug):
     count_dict, sum_results = generate_eval_summary_results(prompt, gold_summary, parsed_source.sentences, source, retrieved_indices, vector_store, es, ps, debug=debug)
     rouge1_f1 = np.array([d["Rouge"]["rouge1"].fmeasure for d in sum_results])
     rouge2_f1 = np.array([d["Rouge"]["rouge2"].fmeasure for d in sum_results])
@@ -168,6 +168,7 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
             "Retrieved Sentence Attribution Share Avg": random.random(),
             "Retrieved Sentence Attribution Share Std": random.uniform(0,0.1),
             "Retrieved": retrieved_indices,
+            "Retrieved Clusters": retrieved_clusters,
             "Count Dict": count_dict,
             "Len Source Sents": len(parsed_source.sentences),
             "Headers": parsed_source.headers}
@@ -188,6 +189,7 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
             "Retrieved Sentence Attribution Share Avg": np.mean(ret_at_share),
             "Retrieved Sentence Attribution Share Std": np.std(ret_at_share),
             "Retrieved": retrieved_indices,
+            "Retrieved Clusters": retrieved_clusters,
             "Count Dict": count_dict,
             "Len Source Sents": len(parsed_source.sentences),
             "Headers": parsed_source.headers}

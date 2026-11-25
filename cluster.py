@@ -48,6 +48,15 @@ def id_key(e):
     return tuple(int(x) for x in e.split("-"))
 
 
+def inspect(cluster_to_sent_dict):
+    lengths = [len(v) for v in cluster_to_sent_dict.values()]
+    print(f"Avg length: {sum(lengths)/len(lengths)}")
+    print(f"Max length: {max(lengths)}")
+    print(f"Singletons: {len([l for l in lengths if l == 1])}")
+    print(f"Clusters: {len(lengths)}")
+        
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
@@ -56,7 +65,15 @@ if __name__ == "__main__":
     parser.add_argument("--method", type=str, default="average")
 
     args = parser.parse_args()
-    c = cluster(args.coref_scored_file, args.threshold, args.method)
-    print(c[0])
-    print(c[1])
-    print(c[2])
+
+    for tau in [0.1, 0.3, 0.5]:
+        c = cluster(args.coref_scored_file, tau, args.method)
+        #print(c[0])
+        #print(c[1])
+
+        inspect(c[0])
+    
+    for clust,sent_ids in c[0].items():
+        for sent_id in sent_ids:
+            print(c[2][sent_id])
+        print()
