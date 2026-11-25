@@ -43,7 +43,7 @@ HEADER_LINE_RE = re.compile(r"^\s*(={2,})\s*([^=\n]+?)\s*\1\s*$") # group 1 is =
 # mask_tag -> summary_mode -> retrieval_mode -> retrieval_display_mode -> Prompt (str)
 #                                                                         Results (dict)
 #                                               Retrieved (list)          
-def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, debug=False):
+def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cluster_dicts=None, debug=False):
     parsed_source = parse_source(source)
     vs_data_folder = os.path.join(data_folder,"vs")
     vector_store = build_vectorstore(parsed_source.sentences, vs_data_folder, embeddings, title)
@@ -67,10 +67,9 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, de
             results[mask_tag][summary_mode]["No RAG"]["None"]["Results"] = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], vector_store, es, ps, debug)
 
             for retrieval_mode in ps.retrieval_modes:
-                retrieved_sentences = retrieve_examples(vector_store, ps.prompt_k, query, retrieval_mode)
+                retrieved_sentences, retrieved_indices = retrieve_examples(vector_store, ps.prompt_k, query, parsed_source.sentences, retrieval_mode, cluster_dicts)
                 results[mask_tag][summary_mode][retrieval_mode] = {}
 
-                retrieved_indices = [r.metadata["idx"] for r in retrieved_sentences]
                 source = render_source(parsed_source, retrieved_indices, mask_header)
                 
                 for retrieval_display_mode in ps.retrieval_display_modes:
@@ -84,7 +83,7 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, de
                             results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = other_mask_path["Results"]
                             continue
                         else:
-                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r.page_content}" for i, r in enumerate(retrieved_sentences)])
+                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r}" for i, r in enumerate(retrieved_sentences)])
 
                     else:
                         prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"

@@ -10,12 +10,12 @@ from langchain_huggingface import HuggingFaceEmbeddings
 #from summac.model_summac import SummaCConv
 
 from evaluate import get_results
-from cluster import label_bio_events
+from cluster import cluster
 
 HUG_EMBEDDING_MODEL = "sentence-transformers/all-mpnet-base-v2"
 DATA_FILE = "bios_filtered.csv.gz"
 PER_BIO_REPOS = "per_bio_repos"
-BIO_EVENT_NAME = "bio_event_probs.json"
+COREF_SCORED_CSV = "coref_scored.csv"
 
 @dataclass
 class PromptSettings:
@@ -78,7 +78,16 @@ def main(args):
         bio_data_folder = os.path.join(args.data_folder, PER_BIO_REPOS, title)
         os.makedirs(bio_data_folder, exist_ok=True)
 
-        all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, args.debug)
+        coref_scored_csv = os.path.join(bio_data_folder, COREF_SCORED_CSV)
+        cluster_dicts = None
+        if not os.path.exists(coref_scored_csv):
+            if "Evnt RAG" in args.retrieval_mode:
+                print("Must create coreference scores with scripts/get_coref_scores.sh before doing event rag")
+                return
+        else:
+            cluster_dicts = cluster(coref_scored_csv, args.coref_threshold, args.cluster_method)
+
+        all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     file_name = f"out{"-D" if args.debug else ""}-{timestamp}.json" 
@@ -103,6 +112,9 @@ if __name__ == "__main__":
     parser.add_argument("--num_calls", type=int, default=1) # number of calls per source
     parser.add_argument("--eval_k", type=int, default=10) # number of retrieved elements to speed up evaluation
     parser.add_argument("--prompt_k", type=int, default=10) # number of retrieved elements for standard rag mode
+
+    parser.add_argument("--coref_threshold", type=float, default=0.5)
+    parser.add_argument("--cluster_method", type=str, default="average")
 
     parser.add_argument("--debug", action="store_true")
 

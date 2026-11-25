@@ -37,6 +37,6 @@ sleep 10
 
 cd $PROJECT_DIR
 
-python cluster.py
+python score_coref.py
 
 echo "Task complete"
