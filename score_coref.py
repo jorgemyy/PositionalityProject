@@ -1,5 +1,4 @@
 import torch
-import nltk
 import json
 import os
 import csv
@@ -7,47 +6,34 @@ import argparse
 import pandas as pd
 import numpy as np
 from itertools import combinations
-from nltk.tokenize import TreebankWordTokenizer
 from transformers.tokenization_roberta import RobertaTokenizer
 from scipy.special import softmax
 
 from PairedRL.train_event_coref import convert_examples_to_features, feature2vector, RteProcessor, RobertaForSequenceClassification
-from transformers import AutoModelForTokenClassification, AutoTokenizer
-
-from evaluate import parse_source
 
 
-#REPO = "jorggg/bio"
 device_str = "cuda" if torch.cuda.is_available() else "cpu"
 coref_pretrain_model_dir = "./roberta-large" #"/Users/jorgemy/models/roberta-large"
-bio_pretrain_model_dir = "./final/seed42/best" #"./bio_local"
-word_tok = TreebankWordTokenizer()
-
-bio_tokenizer = AutoTokenizer.from_pretrained(bio_pretrain_model_dir)
-bio_model = AutoModelForTokenClassification.from_pretrained(bio_pretrain_model_dir).eval()
 coref_tokenizer = RobertaTokenizer.from_pretrained(coref_pretrain_model_dir, do_lower_case=True)
 
-EVENTS_FILE_NAME = "bio_event_probs.json"
 COREF_FILE_NAME = "coref.test"
 COREF_SCORED_FILE_NAME = "coref_scored.csv"
-
+EVENTS_FILE_NAME = "bio_event_probs.json"
 
 # produce csv with columns:
 # event1-ID, event2-ID, event1-sent, event1-evnt-start, event1-evnt-end, event2-sent, event2-evnt-start, event2-evnt-end, coref score
-def score_coref_events(bio_data_folder, source):
+def score_coref_events(bio_data_folder):
     coref_scored_file = os.path.join(bio_data_folder, COREF_SCORED_FILE_NAME)
     if os.path.exists(coref_scored_file):
         return 
-
+    
     bio_event_file = os.path.join(bio_data_folder, EVENTS_FILE_NAME)
     if os.path.exists(bio_event_file):
         with open(bio_event_file, "r") as file:
             bio_events = json.load(file)
     else:
-        parsed_source = parse_sorce(source)
-        bio_events = label_bio_events(parsed_source.sentences)
-        with open(bio_event_file, "w") as file:
-            json.dump(bio_events, file, indent=4)
+        print("Must label bio events first")
+        return
 
     coref_file = os.path.join(bio_data_folder, COREF_FILE_NAME)
     if os.path.exists(coref_file):
@@ -65,40 +51,6 @@ def score_coref_events(bio_data_folder, source):
     with open(coref_scored_file, "w") as file:
         writer = csv.writer(file)
         writer.writerows(scored_coref_array)
-
-
-# label bio events at the token level
-# sent_id, word, word_id, char_start, char_end, prob, event bool
-@torch.no_grad()
-def label_bio_events(sentences, threshold=0.5, batch_size=32):
-    items = [it for it in split_text(sentences) if it[1]]   # drop sentences with no words, but keep original ids
-    events = []
-    for b in range(0, len(items), batch_size):
-        batch = items[b:b + batch_size]
-        words = [item[1] for item in batch]
-        enc = bio_tokenizer(words, is_split_into_words=True, truncation=True, max_length=128, padding=True, return_tensors="pt")
-        probs = bio_model(**enc).logits.softmax(-1)[..., 1]
-
-        for i, (si, words, spans) in enumerate(batch):
-            prev = None
-            for t, w in enumerate(enc.word_ids(i)):
-                if w is None or w == prev:
-                    continue
-                prev = w
-                p = probs[i, t].item()
-                events.append({"sent": si, "word": words[w], "word_id": w, "start": spans[w][0], "end": spans[w][1], "prob": p, "event": p > threshold})
-    
-    return events
-
-
-# splits text into list of sentence indices, words, spans
-def split_text(sentences):
-    out = []
-    for si, sent in enumerate(sentences):
-        spans = list(word_tok.span_tokenize(sent))
-        words = [sent[a:b] for a, b in spans]
-        out.append((si, words, spans))
-    return out
 
 
 # reformat bio_events into coreferent event tsv for the pairedrl model
