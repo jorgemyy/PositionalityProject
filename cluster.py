@@ -17,8 +17,8 @@ from transformers import AutoModelForTokenClassification, AutoTokenizer
 
 #REPO = "jorggg/bio"
 device_str = "cuda" if torch.cuda.is_available() else "cpu"
-coref_pretrain_model_dir = "/Users/jorgemy/models/roberta-large"
-bio_pretrain_model_dir = "./bio_local"
+coref_pretrain_model_dir = "./roberta-large" #"/Users/jorgemy/models/roberta-large"
+bio_pretrain_model_dir = "./final/seed42/best" #"./bio_local"
 word_tok = TreebankWordTokenizer()
 
 EVENTS_FILE_NAME = "bio_event_probs.json"
@@ -61,8 +61,8 @@ def score_coref_events(bio_data_folder, source):
 # sent_id, word, word_id, char_start, char_end, prob, event bool
 @torch.no_grad()
 def label_bio_events(text, threshold=0.5, batch_size=32):
-    bio_tokenizer = AutoTokenizer.from_pretrained(coref_pretrain_model_dir)
-    bio_model = AutoModelForTokenClassification.from_pretrained(coref_pretrain_model_dir).eval()
+    bio_tokenizer = AutoTokenizer.from_pretrained(bio_pretrain_model_dir)
+    bio_model = AutoModelForTokenClassification.from_pretrained(bio_pretrain_model_dir).eval()
 
     items = split_text(text)
     events = []
@@ -236,7 +236,7 @@ def score_coref(coref_file):
     preds = preds[0]
 
     pred_probs = softmax(preds, axis=1)
-    score_for_print = list(pred_probs[:, 0])
+    score_for_print = list(pred_probs[:, 1])
 
     return score_for_print
 
