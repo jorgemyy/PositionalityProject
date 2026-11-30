@@ -58,7 +58,7 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
             prompt = GENERATION_PROMPTS[summary_mode]
 
             # get No RAG baseline
-            source = render_source(parsed_source, mask_headers=ps.mask_headers)
+            source = render_source(parsed_source, mask_headers=mask_header)
             base_prompt = prompt + f"\n\n {source}"
             results[mask_tag][summary_mode] = {}
             results[mask_tag][summary_mode]["No RAG"] = {}
@@ -147,10 +147,10 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
     rouge1_f1 = np.array([d["Rouge"]["rouge1"].fmeasure for d in sum_results])
     rouge2_f1 = np.array([d["Rouge"]["rouge2"].fmeasure for d in sum_results])
     #summac = np.array([d["SummaC"] for d in sum_results])
-    perc_unat = np.array([d["Summary Unattribution Percentage"] for d in sum_results])
+    perc_at = np.array([d["Summary Attribution Percentage"] for d in sum_results])
     perc_ret_at = np.array([d["Retrieved Sentence Attribution Percentage"] for d in sum_results])
-    perc_unret_at = np.array([d["Unretrieved Sentence Attribution Percentage"] for d in sum_results])
     ret_at_share = np.array([d["Retrieved Sentence Attribution Share"] for d in sum_results])
+    len_sums = np.array([d["Len Summary Sents"] for d in sum_results])
 
     if debug:
         return {"Rouge 1 F1 Avg": random.random(),
@@ -159,14 +159,14 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
             "Rouge 2 F1 Std": random.uniform(0,0.1),
             #"SummaC Conv Avg": random.random,
             #"SummaC Conv Std": random.uniform(0,0.1),
-            "Summary Unattribution % Avg": random.random(),
-            "Summary Unattribution % Std": random.uniform(0,0.1),
+            "Summary Attribution % Avg": random.random(),
+            "Summary Attribution % Std": random.uniform(0,0.1),
             "Retrieved Sentence Attribution % Avg": random.random(),
             "Retrieved Sentence Attribution % Std": random.uniform(0,0.1),
-            "Unretrieved Sentence Attribution % Avg": random.random(),
-            "Unretrieved Sentence Attribution % Std": random.uniform(0,0.1),
             "Retrieved Sentence Attribution Share Avg": random.random(),
             "Retrieved Sentence Attribution Share Std": random.uniform(0,0.1),
+            "Len Summary Sentences Avg": random.random(),
+            "Len Summary Sentences Std": random.uniform(0,0.1),
             "Retrieved": retrieved_indices,
             "Retrieved Clusters": retrieved_clusters,
             "Count Dict": count_dict,
@@ -180,14 +180,14 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
             "Rouge 2 F1 Std": np.std(rouge2_f1),
             #"SummaC Conv Avg": np.mean(summac),
             #"SummaC Conv Std": np.std(summac),
-            "Summary Unattribution % Avg": np.mean(perc_unat),
-            "Summary Unattribution % Std": np.std(perc_unat),
+            "Summary Attribution % Avg": np.mean(perc_at),
+            "Summary Attribution % Std": np.std(perc_at),
             "Retrieved Sentence Attribution % Avg": np.mean(perc_ret_at),
             "Retrieved Sentence Attribution % Std": np.std(perc_ret_at),
-            "Unretrieved Sentence Attribution % Avg": np.mean(perc_unret_at),
-            "Unretrieved Sentence Attribution % Std": np.std(perc_unret_at),
             "Retrieved Sentence Attribution Share Avg": np.mean(ret_at_share),
             "Retrieved Sentence Attribution Share Std": np.std(ret_at_share),
+            "Len Summary Sentences Avg": np.mean(len_sums),
+            "Len Summary Sentences Std": np.std(len_sums),
             "Retrieved": retrieved_indices,
             "Retrieved Clusters": retrieved_clusters,
             "Count Dict": count_dict,
@@ -210,17 +210,16 @@ def generate_eval_summary_results(prompt, gold_summary, source_sents, source, re
             if src_idx in retrieved_indices:
                 retrieved_attributions += count
 
-        sum_perc_unattributed = unatributed_count/len(attributions)
+        sum_perc_attributed = attributed_count/len(attributions)
         ret_perc_attributed = retrieved_attributions/len(attributions)
-        unret_perc_attributed = (attributed_count - retrieved_attributions)/len(attributions)
         ret_attribution_share = retrieved_attributions/attributed_count if attributed_count != 0 else 0
         sum_results.append({
             "Rouge": es.scorer.score(gold_summary, summary),
             #"SummaC": model_conv.score([source], [summary]),
-            "Summary Unattribution Percentage": sum_perc_unattributed,
+            "Summary Attribution Percentage": sum_perc_attributed,
             "Retrieved Sentence Attribution Percentage":ret_perc_attributed,
-            "Unretrieved Sentence Attribution Percentage": unret_perc_attributed,
-            "Retrieved Sentence Attribution Share": ret_attribution_share
+            "Retrieved Sentence Attribution Share": ret_attribution_share,
+            "Len Summary Sents": len(attributions)
         })
 
     return count_dict, sum_results

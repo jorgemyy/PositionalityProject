@@ -25,7 +25,7 @@ except (OSError, ValueError) as err:
 
 # output sentence attribution tab
 PER_ROW = 3
-MAX_PANELS = 6
+MAX_PANELS = 12
 def sentence_attribution():
     st.header("Compare Sentence Representations")
 
@@ -69,8 +69,8 @@ def show_sentence_representation(leaf, title):
     with st.expander("Results DF"): 
         st.dataframe(pd.Series(get_df_to_show(metrics), name="value").to_frame())
     if "Prompt" in leaf:
-        with st.expander("Prompt (first 2,000 characters)"):
-            st.text(leaf["Prompt"][:2000])
+        with st.expander("Prompt (first 5,000 characters)"):
+            st.text(leaf["Prompt"][:5000])
 
 
 # consolidate averages and standard deviations into an expander df

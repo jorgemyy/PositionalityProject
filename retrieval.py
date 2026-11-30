@@ -11,7 +11,7 @@ def retrieve_examples(vector_store, k, query, source_sents, mode="Std RAG", clus
     if mode == "Evnt RAG" and cluster_dicts:
         cluster_to_sent, sent_to_cluster, sent_id_to_sent = cluster_dicts
     else:
-        cluster_to_sent = sent_to_cluster, sent_id_to_sent = {}
+        cluster_to_sent = sent_to_cluster = sent_id_to_sent = {}
 
     def add(idx, label):
         if idx in seen or len(retrieved_indices) >= k:

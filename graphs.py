@@ -26,9 +26,9 @@ def plot_sentence_representation(metrics, title):
         ax.axvline(i - 0.5, color="black", linestyle="--", linewidth=0.8)
         ax.text(i - 0.3, 0.98, header, rotation=90, ha="left", va="top", fontsize=7, transform=ax.get_xaxis_transform())
 
-    # retrieved sentences as red dots just below x axis
+    # retrieved sentences as dots just below x axis
     if retrieved:
-        if not retrieved_clusters:
+        if len(retrieved_clusters.keys()) == 1:
             ax.scatter(retrieved, [-0.04] * len(retrieved), color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
         else:
             for i, (cluster, indices) in enumerate(retrieved_clusters.items()):
