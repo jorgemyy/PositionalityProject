@@ -46,6 +46,6 @@ python main.py \
     --eval_k 10 \
     --prompt_k 10 \
     --n 1 \
-    --model tinyllama:latest 
+    --model llama3.1:8b
 
 echo "Task complete"

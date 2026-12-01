@@ -70,6 +70,7 @@ def main(args):
         rows = df.sample(n=args.n, random_state=42) if args.n else df.sample(n=1, random_state=42)
     
     all_results = {}
+    summary_rows = []
     for i, row in rows.iterrows():
         title = row["title"].replace(" ","")
         source = row["full_text"]
@@ -85,16 +86,26 @@ def main(args):
                 print("Must create coreference scores with scripts/get_coref_scores.sh before doing event rag")
                 return
         else:
-            cluster_dicts = cluster(coref_scored_csv, args.coref_threshold, args.cluster_method)
-            with open(os.path.join(bio_data_folder,"clusters.json"), "w") as f:
-                json.dump(cluster_dicts[0], f, indent=4)
+            cluster_path = os.path.join(bio_data_folder,"clusters.json")
+            if not os.path.exists(cluster_path):
+                cluster_dicts = cluster(coref_scored_csv, args.coref_threshold, args.cluster_method)
+                with open(cluster_path, "w") as f:
+                    json.dump(cluster_dicts, f, indent=4)
+            else:
+                with open(cluster_path, "r") as f:
+                    cluster_dicts = json.load(f)
 
-        all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
+        all_results[title], sum_rows = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
+        summary_rows.extend(sum_rows)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     file_name = f"out-{timestamp}.json" 
+    rows_file_name = f"summaries-{timestamp}.json"
     with open(os.path.join(args.results_folder,file_name), "w") as f:
         json.dump(all_results, f, indent=4)
+
+    with open(os.path.join(args.results_folder,rows_file_name), "w") as f:
+        json.dump(summary_rows, f, indent=4)
     
 
 if __name__ == "__main__":
@@ -107,7 +118,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--model", type=str, default="tinyllama:latest")
 
-    parser.add_argument("--max_tokens", type=int, default=None)
+    parser.add_argument("--max_tokens", type=int, default=250)
     parser.add_argument("--results_folder", type=str, default='results')
     parser.add_argument("--data_folder", type=str, default='data')
 
