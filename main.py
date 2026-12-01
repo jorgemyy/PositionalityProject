@@ -92,7 +92,7 @@ def main(args):
         all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    file_name = f"out{"-D" if args.debug else ""}-{timestamp}.json" 
+    file_name = f"out-{timestamp}.json" 
     with open(os.path.join(args.results_folder,file_name), "w") as f:
         json.dump(all_results, f, indent=4)
     
