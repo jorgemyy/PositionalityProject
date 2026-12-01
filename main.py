@@ -86,6 +86,8 @@ def main(args):
                 return
         else:
             cluster_dicts = cluster(coref_scored_csv, args.coref_threshold, args.cluster_method)
+            with open(os.path.join(bio_data_folder,"clusters.json"), "w") as f:
+                json.dump(cluster_dicts[0], f, indent=4)
 
         all_results[title] = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
 
