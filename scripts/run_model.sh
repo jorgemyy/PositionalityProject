@@ -1,15 +1,28 @@
 #!/bin/bash
-#SBATCH --account=blanca-clearlab2 --partition=blanca-clearlab2 --qos=blanca-clearlab2
+#SBATCH --partition=aa100 --qos=gpu-normal
 #SBATCH --job-name=run_model
 #SBATCH --output=outputs/%x-%j.out
 #SBATCH --error=outputs/%x-%j.err
-#SBATCH --time=30:00:00
+#SBATCH --time=06:30:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --mem=64G
 #SBATCH --mail-type="ALL"
 #SBATCH --mail-user="jemi2768@colorado.edu"
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:a100-40gb:3
+
+#set -e
+
+# Restore user environment
+#export USER=jemi2768
+#export LOGNAME=jemi2768
+#export HOME=/home/jemi2768
+
+#source /curc/sw/lmod/8.2.7/init/bash
+
+# Initialize existing Anaconda installation directly
+# export CONDA_EXE=/curc/sw/anaconda3/2023.09/bin/conda
+# source /curc/sw/anaconda3/2023.09/etc/profile.d/conda.sh
 
 # load conda
 module purge
@@ -27,7 +40,7 @@ PROJECT_DIR=/projects/jemi2768/PositionalityProject/
 VENV_DIR=$PROJECT_DIR/venvs/pos_venv
 
 # activate env
-source "$(conda info --base)/etc/profile.d/conda.sh"
+# source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate $VENV_DIR
 
 # activate server, send server log to outputs folder
@@ -42,7 +55,7 @@ python main.py \
     --summary_mode General Career Personal \
     --retrieval_display_mode Hard Soft \
     --mask_headers True False \
-    --num_calls 50 \
+    --num_calls 200 \
     --eval_k 10 \
     --prompt_k 10 \
     --n 1 \
