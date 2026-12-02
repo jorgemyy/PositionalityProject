@@ -52,6 +52,16 @@ def plot_sentence_representation(metrics, title):
 def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
     fig, ax = plt.subplots(figsize=(10, 5))
     x_values = list(dict.fromkeys(r[x_level] for r in records))
+
+    x_values = [
+    x for x in dict.fromkeys(r[x_level] for r in records)
+    if any(
+        r[x_level] == x
+        and not np.isnan(r["Results"].get(metric, np.nan))
+        and r["Results"].get(metric, np.nan) != 0
+        for r in records
+    )]
+
     std_key = metric[:-4] + " Std"
 
     def hue_of(r):
@@ -64,8 +74,6 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
     all_hues = list(dict.fromkeys(h for hues in groups.values() for h in hues))
     real_hues = [h for h in all_hues if h != "None"] # no rag display mode is "None," don't include this in the legend
 
-    width = 0.8 / max(len(hues) for hues in groups.values())
-
     cmap = plt.get_cmap("Accent")
     colors = {h: cmap(i) for i,h in enumerate(real_hues)}
     colors["None"] = "Gray"
@@ -73,12 +81,21 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
     for xi, x_value in enumerate(x_values):
         hues = groups[x_value]
 
-        for j, hue in enumerate(hues):
+        valid = []
+        for hue in hues:
             match = next(r for r in records if r[x_level] == x_value and hue_of(r) == hue) # find matching results based on config
             results = match["Results"]
-            position = xi + (j - (len(hues) - 1) / 2) * width #center
-            ax.bar(position, results.get(metric, np.nan), width, 
-                   yerr=results.get(std_key, 0), capsize=4, color=colors[hue], alpha=0.85)
+            value = results.get(metric, 0)
+            if value != 0:
+                valid.append((hue, results, value))
+
+        if not valid:
+            continue
+
+        width = 0.8 / len(valid)
+        for j, (hue, results, value) in enumerate(valid):
+            position = xi + (j - (len(valid) - 1) / 2) * width
+            ax.bar(position, value, width, yerr=results.get(std_key, 0), capsize=4, color=colors[hue], alpha=0.85)
 
     ax.set_xticks(np.arange(len(x_values)))
     ax.set_xticklabels(x_values)

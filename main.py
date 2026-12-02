@@ -99,8 +99,9 @@ def main(args):
         summary_rows.extend(sum_rows)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    file_name = f"out-{timestamp}.json" 
-    rows_file_name = f"summaries-{timestamp}.json"
+    mod = "" if args.model == "tinyllama:latest" else f"-{args.model}"
+    file_name = f"out{mod}-{args.num_calls}-{timestamp}.json" 
+    rows_file_name = f"summaries-{args.num_calls}-{timestamp}.json"
     with open(os.path.join(args.results_folder,file_name), "w") as f:
         json.dump(all_results, f, indent=4)
 
