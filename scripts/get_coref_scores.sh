@@ -27,6 +27,7 @@ conda activate $VENV_DIR
 
 cd $PROJECT_DIR
 
-python score_coref.py
+python score_coref.py \
+    --bio "Maggie Smith"
 
 echo "Task complete"

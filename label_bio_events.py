@@ -67,13 +67,18 @@ PER_BIO_REPOS = "per_bio_repos"
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--n", type=int, default=1) # number of articles to look at
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--n", type=int) # number of articles to look at
+    group.add_argument("--bio", nargs='+', type=str) # specify a biography
     parser.add_argument("--data_folder", type=str, default='data')
 
     args = parser.parse_args()
 
     df = pd.read_csv(os.path.join(args.data_folder, DATA_FILE))
-    rows = df.sample(n=args.n, random_state=42)
+    if args.bio:
+        rows = df[df["title"].isin(args.bio)]
+    else:
+        rows = df.sample(n=args.n, random_state=42) if args.n else df.sample(n=1, random_state=42)
 
     for i, row in rows.iterrows():
         title = row["title"].replace(" ","")

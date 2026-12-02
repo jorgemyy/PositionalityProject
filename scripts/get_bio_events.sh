@@ -27,6 +27,7 @@ conda activate $VENV_DIR
 
 cd $PROJECT_DIR
 
-python label_bio_events.py
+python label_bio_events.py \
+    --bio "Maggie Smith"
 
 echo "Task complete"

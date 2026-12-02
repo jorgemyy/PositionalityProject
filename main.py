@@ -35,6 +35,29 @@ class EvalSettings:
     scorer:  rouge_scorer.RougeScorer # for rouge
     num_calls: int 
 
+def save_clusters(cluster_dicts, path):
+    cluster_to_sent, sent_to_cluster, sent_id_to_sent = cluster_dicts
+
+    data = {
+        "cluster_to_sent": cluster_to_sent,
+        "sent_to_cluster": sent_to_cluster,
+        "sent_id_to_sent": sent_id_to_sent
+    }
+
+    with open(path, "w") as f:
+        json.dump(data, f)
+
+
+def load_clusters(path):
+    with open(path, "r") as f:
+        data = json.load(f)
+
+    return (
+        {int(k): v for k, v in data["cluster_to_sent"].items()},
+        {int(k): v for k, v in data["sent_to_cluster"].items()},
+        {int(k): v for k, v in data["sent_id_to_sent"].items()}
+    )
+
 
 # NUM_PROMPTS = args.n * num_calls * len(mask_headers) * len(args.summary_mode) * (1 + len(args.retrieval_mode) * len(args.retrieval_display_mode))
 # -> added fact that mask_headers only runs max once for hard retrieval because it is effectively no different than unmask headers
@@ -89,11 +112,9 @@ def main(args):
             cluster_path = os.path.join(bio_data_folder,"clusters.json")
             if not os.path.exists(cluster_path):
                 cluster_dicts = cluster(coref_scored_csv, args.coref_threshold, args.cluster_method)
-                with open(cluster_path, "w") as f:
-                    json.dump(cluster_dicts, f, indent=4)
+                save_clusters(cluster_dicts, cluster_path)
             else:
-                with open(cluster_path, "r") as f:
-                    cluster_dicts = json.load(f)
+                cluster_dicts = load_clusters(cluster_path)
 
         all_results[title], sum_rows = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
         summary_rows.extend(sum_rows)
@@ -127,7 +148,7 @@ if __name__ == "__main__":
     parser.add_argument("--eval_k", type=int, default=10) # number of retrieved elements to speed up evaluation
     parser.add_argument("--prompt_k", type=int, default=10) # number of retrieved elements for standard rag mode
 
-    parser.add_argument("--coref_threshold", type=float, default=0.5)
+    parser.add_argument("--coref_threshold", type=float, default=0.3)
     parser.add_argument("--cluster_method", type=str, default="average")
 
     parser.add_argument("--debug", action="store_true")

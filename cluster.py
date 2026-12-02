@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import argparse
+import json
 from scipy.cluster.hierarchy import linkage, fcluster
 from scipy.spatial.distance import squareform
 
@@ -24,8 +25,8 @@ def cluster(coref_scored_file, threshold=0.5, method="average"):
         i, j = event_id_to_cluster[evt1], event_id_to_cluster[evt2]
 
         if sent1 == sent2: # do not merge events in the same sentence
-            dists[i,j] = 100
-            dists[j,i] = 100
+            dists[i,j] = 1000
+            dists[j,i] = 1000
             continue
 
         dists[i,j] = 1 - score # distance is 1 minus coreferent prob
@@ -49,31 +50,49 @@ def id_key(e):
 
 
 def inspect(cluster_to_sent_dict):
-    lengths = [len(v) for v in cluster_to_sent_dict.values()]
-    print(f"Avg length: {sum(lengths)/len(lengths)}")
+    lengths = []
+    singletons = []
+    non_singletons = []
+    for v in cluster_to_sent_dict.values():
+        lengths.append(len(v))
+        if len(v) == 1:
+            singletons.append(v[0])
+        else:
+            non_singletons.extend(v)
+    num_singletons = len(singletons)
+    num_events = sum(lengths)
+    num_clusters = len(lengths)
+    num_sentences = max(max(singletons), max(non_singletons))
+    print(f"Num events: {num_events}")
+    print(f"Num sentences: {num_sentences}")
+    print(f"Num clusters: {num_clusters}")
+    print(f"Singletons: {num_singletons}")
+    print(f"Avg length: {num_events/num_clusters}")
     print(f"Max length: {max(lengths)}")
-    print(f"Singletons: {len([l for l in lengths if l == 1])}")
-    print(f"Clusters: {len(lengths)}")
+    print(f"Percent events in non-singletons: {100 * len(non_singletons) / num_events}")
+    print(f"Percent sentences in non-singletons: {100 * ((len(set(non_singletons))) / num_sentences)}")
         
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--coref_scored_file", type=str, required=True)
-    parser.add_argument("--threshold", type=float, required=True)
+    parser.add_argument("--coref_scored_file", type=str)
+    parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--method", type=str, default="average")
+    parser.add_argument("--cluster_file", type=str)
 
     args = parser.parse_args()
+
+    if args.cluster_file:
+        with open(args.cluster_file, "r") as f:
+            cluster_dicts = json.load(f)
+    
+    #inspect(cluster_dicts[0])
 
     for tau in [0.1, 0.3, 0.5]:
         c = cluster(args.coref_scored_file, tau, args.method)
         #print(c[0])
         #print(c[1])
-
         inspect(c[0])
     
-    for clust,sent_ids in c[0].items():
-        for sent_id in sent_ids:
-            print(c[2][sent_id])
-        print()
