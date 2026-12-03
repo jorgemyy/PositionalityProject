@@ -72,10 +72,8 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
         for summary_mode in ps.summary_modes:
             query = RETRIEVAL_QUERIES[summary_mode]
             prompt = GENERATION_PROMPTS[summary_mode]
-            results[mask_tag][summary_mode] = {}
 
             # get No RAG baseline
-            '''
             source = render_source(parsed_source, mask_headers=mask_header)
             base_prompt = prompt + f"\n\n {source}"
             results[mask_tag][summary_mode] = {}
@@ -84,7 +82,6 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
             results[mask_tag][summary_mode]["No RAG"]["None"]["Prompt"] = base_prompt
             results[mask_tag][summary_mode]["No RAG"]["None"]["Results"], summaries = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], {}, vector_store, es, ps, debug)
             rows.extend([[title, mask_tag, summary_mode, "No RAG", "None", [], {}, s] for s in summaries])
-            '''
             
             for retrieval_mode in ps.retrieval_modes:
                 retrieved_sentences, retrieved_indices, retrieved_clusters = retrieve_examples(vector_store, ps.prompt_k, query, parsed_source.sentences, retrieval_mode, cluster_dicts)
@@ -188,7 +185,7 @@ def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retriev
             "Headers": parsed_source.headers}, summaries
     
 
-    return get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_dict, parsed_source)
+    return get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_dict, parsed_source), summaries
 
 
 def get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_dict, parsed_source):
