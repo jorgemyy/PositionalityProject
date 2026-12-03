@@ -11,18 +11,30 @@ def get_count_dict_from_source(source):
     events = list(bio_events[bio_events["event"]==True]["word"])
     return dict(Counter(events))
 
-def odds_ratio(cd1, cd2, cat, smooth=1):
+def odds_ratio(cd1, cd2, cat, smooth=0.5):
     num = cd1.get(cat, 0) / (sum(cd1.values()) - cd1.get(cat, 0))
     denom = cd2.get(cat, 0) / (sum(cd2.values()) - cd2.get(cat, 0))
 
     return num /(denom + smooth)
 
-def get_associated_bio_events(source1, source2):
+def get_associated_bio_events(source1, source2, smooth=0.5):
     cd1 = get_count_dict_from_source(source1)
     cd2 = get_count_dict_from_source(source2)
-    union = dict(cd1 | cd2)
+    total1, total2 = sum(cd1.values()), sum(cd2.values())
 
-    return sorted({cat: odds_ratio(cd1, cd2, cat) for cat in union.keys()}.items(), key=lambda item: item[1], reverse=True)
+    def odds_ratio(cat):
+        a = cd1.get(cat, 0) + smooth 
+        b = total1 - cd1.get(cat, 0) + smooth  
+        c = cd2.get(cat, 0) + smooth 
+        d = total2 - cd2.get(cat, 0) + smooth 
+        return (a/b) / (c/d)
+
+    categories = cd1.keys() | cd2.keys()
+    return sorted(
+        ((cat, odds_ratio(cat)) for cat in categories),
+        key=lambda item: item[1],
+        reverse=True,
+    )
 
 
 def filter_summaries(df, filters):
