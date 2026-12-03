@@ -106,7 +106,7 @@ def main(args):
         cluster_dicts = None
         if not os.path.exists(coref_scored_csv):
             if "Evnt RAG" in args.retrieval_mode:
-                print("Must create coreference scores with scripts/get_coref_scores.sh before doing event rag")
+                print(f"Must create coreference scores for {title} with scripts/get_coref_scores.sh before doing event rag")
                 return
         else:
             cluster_path = os.path.join(bio_data_folder,"clusters.json")
