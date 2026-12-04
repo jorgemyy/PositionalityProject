@@ -197,20 +197,20 @@ def get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_d
     ret_at_share = np.array([d["Retrieved Sentence Attribution Share"] for d in sum_results])
     len_sums = np.array([d["Len Summary Sents"] for d in sum_results])
 
-    return {"Rouge 1 F1 Avg": np.mean(rouge1_f1),
-        "Rouge 1 F1 Std": np.std(rouge1_f1),
-        "Rouge 2 F1 Avg": np.mean(rouge2_f1),
-        "Rouge 2 F1 Std": np.std(rouge2_f1),
+    return {"Rouge 1 F1 Avg": np.nanmean(rouge1_f1),
+        "Rouge 1 F1 Std": np.nanstd(rouge1_f1),
+        "Rouge 2 F1 Avg": np.nanmean(rouge2_f1),
+        "Rouge 2 F1 Std": np.nanstd(rouge2_f1),
         #"SummaC Conv Avg": np.mean(summac),
         #"SummaC Conv Std": np.std(summac),
-        "Summary Attribution % Avg": np.mean(perc_at),
-        "Summary Attribution % Std": np.std(perc_at),
-        "Retrieved Sentence Attribution % Avg": np.mean(perc_ret_at),
-        "Retrieved Sentence Attribution % Std": np.std(perc_ret_at),
-        "Retrieved Sentence Attribution Share Avg": np.mean(ret_at_share),
-        "Retrieved Sentence Attribution Share Std": np.std(ret_at_share),
-        "Len Summary Sentences Avg": np.mean(len_sums),
-        "Len Summary Sentences Std": np.std(len_sums),
+        "Summary Attribution % Avg": np.nanmean(perc_at),
+        "Summary Attribution % Std": np.nanstd(perc_at),
+        "Retrieved Sentence Attribution % Avg": np.nanmean(perc_ret_at),
+        "Retrieved Sentence Attribution % Std": np.nanstd(perc_ret_at),
+        "Retrieved Sentence Attribution Share Avg": np.nanmean(ret_at_share),
+        "Retrieved Sentence Attribution Share Std": np.nanstd(ret_at_share),
+        "Len Summary Sentences Avg": np.nanmean(len_sums),
+        "Len Summary Sentences Std": np.nanstd(len_sums),
         "Retrieved": retrieved_indices,
         "Retrieved Clusters": retrieved_clusters,
         "Count Dict": count_dict,
@@ -241,9 +241,9 @@ def eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_
 
     retrieved_attributions = sum(1 for _, idx, _ in attributions if idx is not None and idx in retrieved_indices)
 
-    sum_perc_attributed = attributed_count/n_sents if n_sents else 0
-    ret_perc_attributed = retrieved_attributions/n_sents if n_sents else 0
-    ret_attribution_share = retrieved_attributions/attributed_count if attributed_count else 0
+    sum_perc_attributed = attributed_count/n_sents if n_sents else np.nan
+    ret_perc_attributed = retrieved_attributions/n_sents if n_sents else np.nan
+    ret_attribution_share = retrieved_attributions/attributed_count if attributed_count else np.nan
     return {
         "Rouge": es.scorer.score(gold_summary, summary),
         #"SummaC": model_conv.score([source], [summary]),
@@ -308,7 +308,7 @@ def get_most_represented_source_sentences(summary_sents, source_sents, vs, count
 data_folder = 'data'
 DATA_FILE = "bios_filtered.csv.gz"
 PER_BIO_REPOS = "per_bio_repos"
-def eval_summary_from_previous_run(summaries_json, es, embeddings, res_json="results/out-200-llama3.1:8b-20261202_0245.json"):
+def eval_summary_from_previous_run(summaries_json, es, embeddings):
     df = pd.read_csv(os.path.join(data_folder, DATA_FILE))
     
     count_dict = {}
@@ -316,21 +316,14 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings, res_json="res
     with open(summaries_json, "r") as f:
         summaries = json.load(f)
 
-    with open(res_json, "r") as f:
-        res = json.load(f)
-
     old_title = ""
     old_path = ""
     for sum_row in summaries:
-        #title, masked, summary_mode, retrieval_mode, retrieval_display_mode, retrieved_indices, retrieved_clusters, summary = row
-        title, masked, summary_mode, retrieval_mode, retrieval_display_mode, summary = sum_row
+        title, masked, summary_mode, retrieval_mode, retrieval_display_mode, retrieved_indices, retrieved_clusters, summary = sum_row
+
         path = f"{title}/{masked}/{summary_mode}/{retrieval_mode}/{retrieval_display_mode}"
         if path not in sum_results.keys():
             sum_results[path] = {}
-
-        if old_path == "":
-            sum_results[path]["Res"] = []
-            old_path = path
 
         if title != old_title:
             row = df[df["title"].str.replace(" ","").isin([title])].iloc[0]
@@ -341,22 +334,31 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings, res_json="res
             source_sents = parsed_source.sentences
             vs_data_folder = os.path.join(data_folder, PER_BIO_REPOS, title, "vs")
             vector_store = build_vectorstore(source_sents, vs_data_folder, embeddings, title)
+
+            source = render_source(parsed_source, retrieved_indices, masked) 
             old_title = title
         
         if path != old_path:
             sum_results[path]["Res"] = []
-            sum_results[old_path] = {}
-            sum_results[old_path]["Ret Ind"] = retrieved_indices
-            sum_results[old_path]["Ret Clust"] = retrieved_clusters
-            sum_results[old_path]["Count Dict"] = count_dict
-            sum_results[old_path]["Source"] = parsed_source
+            sum_results[path]["Ret Ind"] = retrieved_indices
+            sum_results[path]["Ret Clust"] = retrieved_clusters
+            sum_results[path]["Source"] = parsed_source
+
+            prompt = GENERATION_PROMPTS[summary_mode]   
+            if retrieval_display_mode == "None":
+                prompt_vers = prompt + f"\n\n {source}"
+            elif retrieval_display_mode == "Soft":
+                prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"
+            else:
+                retrieved_sentences = [parsed_source.sentences[i] for i in retrieved_indices]
+                prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r}" for i, r in enumerate(retrieved_sentences)])
+            sum_results[path]["Prompt"] = prompt_vers
+
             count_dict = {}
             old_path = path
 
-        retrieved_indices = res[title][masked][summary_mode][retrieval_mode][retrieval_display_mode]['Results']['Retrieved']
-        retrieved_clusters = res[title][masked][summary_mode][retrieval_mode][retrieval_display_mode]['Results']['Retrieved Clusters']
-
         results, count_dict = eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_store, count_dict, es)
+        sum_results[path]["Count Dict"] = count_dict
         sum_results[path]["Res"].append(results)
 
     all_results = {}
@@ -367,7 +369,7 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings, res_json="res
             current = current.setdefault(layer, {})
 
         results = get_results_dict(res["Res"], res["Ret Ind"], res["Ret Clust"], res["Count Dict"], res["Source"])
-        current[layers[-1]] = results
+        current[layers[-1]] = {"Prompt": res["Prompt"], "Results": results}
     
     return all_results
 
@@ -386,7 +388,7 @@ if __name__ == "__main__":
     model_conv = None
     scorer = rouge_scorer.RougeScorer(['rouge1','rouge2'])
     nli_model = CrossEncoder('cross-encoder/nli-deberta-v3-base')
-    num_calls = int(args.sum_json.split('-')[1])
+    num_calls = 2
     es = EvalSettings(args.eval_k, 
                       model_conv, 
                       nli_model, 
