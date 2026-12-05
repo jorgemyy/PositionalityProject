@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from graphs import plot_sentence_representation, grouped_comparison
+from bio_analysis import compare_summaries
 
 LEVELS = ["Subject", "Mask Mode", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode"]
 
@@ -22,6 +23,16 @@ except (OSError, ValueError) as err:
     st.error(f"Could not load results: {err}")
     st.stop()
 
+sum_uploads = st.sidebar.file_uploader("Summary JSON", type="json", accept_multiple_files=True)
+if len(sum_uploads) > 2:
+    st.sidebar.warning("Only the first 2 files will be used.")
+    sum_uploads = sum_uploads[:2]
+
+try:
+    sums = [parse(s.getvalue()) for s in sum_uploads]
+except (OSError, ValueError) as err:
+    st.error(f"Could not load results: {err}")
+    st.stop()
 
 # output sentence attribution tab
 PER_ROW = 3
@@ -227,10 +238,34 @@ def bio_comparisons():
     out = grouped_comparison(bio_records, f"{metric} Avg", x_level="Subject", hue_level="Retrieval Display Mode", title=f"{metric} Across Biographies")
     st.pyplot(out)
 
-tab1, tab2, tab3 = st.tabs([
+
+def odds_ratio():
+    st.header("Compare Odds Ratio")
+
+    sums_rows = sums[0]
+    if sums > 1:
+        sums_rows = sums + sums[1]
+
+    col1, col2 = st.columns(2)
+    with col1:
+        path1, _ = pick(data, "panel1")
+    
+    with col2:
+        path2, _ = pick(data, "panel2")
+    
+    filter1 = {level_name: level for level_name, level in zip(LEVELS, path1)}
+    filter2 = {level_name: level for level_name, level in zip(LEVELS, path2)}
+
+    results = pd.DataFrame(compare_summaries(sums_rows, filter1, filter2))
+
+    st.dataframe(results)
+
+
+tab1, tab2, tab3, tab4 = st.tabs([
     "Sentence Attribution",
     "Metric Comparisons",
-    "Bio Comparisons"
+    "Bio Comparisons",
+    "Odds Ratio"
 ])
 
 with tab1:
@@ -241,3 +276,6 @@ with tab2:
 
 with tab3:
     bio_comparisons()
+
+with tab4:
+    odds_ratio()

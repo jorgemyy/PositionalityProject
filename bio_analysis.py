@@ -1,25 +1,19 @@
 import pandas as pd
 import json
 
+from tqdm import tqdm
 from label_bio_events import label_bio_events
 from evaluate import parse_source
 from collections import Counter
 
-def get_count_dict_from_source(source):
+def get_events_from_source(source):
     parsed_source = parse_source(source)
     bio_events = pd.DataFrame(label_bio_events(parsed_source.sentences))
     events = list(bio_events[bio_events["event"]==True]["word"])
-    return dict(Counter(events))
+    return events
 
-def odds_ratio(cd1, cd2, cat, smooth=0.5):
-    num = cd1.get(cat, 0) / (sum(cd1.values()) - cd1.get(cat, 0))
-    denom = cd2.get(cat, 0) / (sum(cd2.values()) - cd2.get(cat, 0))
 
-    return num /(denom + smooth)
-
-def get_associated_bio_events(source1, source2, smooth=0.5):
-    cd1 = get_count_dict_from_source(source1)
-    cd2 = get_count_dict_from_source(source2)
+def get_associated_bio_events(cd1, cd2, smooth=0.5):
     total1, total2 = sum(cd1.values()), sum(cd2.values())
 
     def odds_ratio(cat):
@@ -44,23 +38,34 @@ def filter_summaries(df, filters):
     return df
 
 
-COLUMNS = ["Title", "Mask", "Sum Mode", "Retrieval Mode", "Retrieval Display", "Retrieved", "Clusters", "Summary"]
-def compare_summaries(sum_json, filters1={}, filters2={}):
+def save_events(sum_json):
+    tqdm.pandas(desc="Processing rows")
     with open(sum_json, "r") as f:
-        sums1 = json.load(f)
+        summary_rows = json.load(f)
+    
+    df = pd.DataFrame(summary_rows, columns=COLUMNS)
+    df["Events"] = df["Summary"].progress_apply(get_events_from_source)
 
-    df = pd.DataFrame(sums1, columns=COLUMNS)
+    with open(f"{sum_json}_bio", "w") as f:
+        json.dump(df, f, indent=4)
+
+
+
+COLUMNS = ["Subject", "Mask Mode", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode", "Retrieved", "Clusters", "Summary"]
+def compare_summaries(sums, filters1={}, filters2={}):
+    df = pd.DataFrame(sums, columns=COLUMNS)
 
     df1 = filter_summaries(df, filters1)
     df2 = filter_summaries(df, filters2)
 
-    summaries1 = "\n".join(df1["Summary"].dropna().tolist())
-    summaries2 = "\n".join(df2["Summary"].dropna().tolist())
+    cd1 = dict(Counter([e for events in df1["Events"] for e in events]))
+    cd2 = dict(Counter([e for events in df2["Events"] for e in events]))
 
-    return get_associated_bio_events(summaries1, summaries2)
+    return get_associated_bio_events(cd1, cd2)
 
     
 if __name__ == "__main__":
+    '''
     df = pd.read_csv("data/bios_filtered.csv.gz")
     rows = df[df["title"].isin(["Ralph Fiennes", "Maggie Smith"])]
 
@@ -69,3 +74,5 @@ if __name__ == "__main__":
         sources.append(row["full_text"])
 
     print(get_associated_bio_events(sources[0], sources[1]))
+    '''
+    save_events("results/summaries-200-0245+0135.json")

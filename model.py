@@ -16,6 +16,7 @@ def query_ollama_once(prompt: str, model: str, max_tokens: int, temp: float = 0.
                                options={
                                    'temperature': temp,
                                    'num_predict': max_tokens,
+                                   'num_ctx': 18000,
                                    'seed': random.randint(0, 2**31 - 1)
                                })
 
