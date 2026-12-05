@@ -1,15 +1,15 @@
 #!/bin/bash
-#SBATCH --partition=aa100 --qos=gpu-normal
+#SBATCH --partition=ami100 --qos=gpu-normal
 #SBATCH --job-name=run_model
 #SBATCH --output=outputs/%x-%j.out
 #SBATCH --error=outputs/%x-%j.err
-#SBATCH --time=06:30:00
+#SBATCH --time=08:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --mem=64G
 #SBATCH --mail-type="ALL"
 #SBATCH --mail-user="jemi2768@colorado.edu"
-#SBATCH --gres=gpu:a100-40gb:3
+#SBATCH --gres=gpu:1
 
 #set -e
 
@@ -58,7 +58,7 @@ python main.py \
     --num_calls 200 \
     --eval_k 10 \
     --prompt_k 10 \
-    --n 1 \
+    --bio 'Maggie Smith' \
     --model llama3.1:8b
 
 echo "Task complete"
