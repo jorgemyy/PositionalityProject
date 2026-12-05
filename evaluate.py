@@ -318,7 +318,7 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings):
 
     old_title = ""
     old_path = ""
-    for sum_row in summaries:
+    for sum_row in tqdm(summaries, desc='Evaluating Summaries', total = len(summaries)):
         title, masked, summary_mode, retrieval_mode, retrieval_display_mode, retrieved_indices, retrieved_clusters, summary = sum_row
 
         path = f"{title}/{masked}/{summary_mode}/{retrieval_mode}/{retrieval_display_mode}"

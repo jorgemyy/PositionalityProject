@@ -62,7 +62,7 @@ def inspect(cluster_to_sent_dict):
     num_singletons = len(singletons)
     num_events = sum(lengths)
     num_clusters = len(lengths)
-    num_sentences = max(max(singletons), max(non_singletons))
+    num_sentences = max(singletons + non_singletons)
     print(f"Num events: {num_events}")
     print(f"Num sentences: {num_sentences}")
     print(f"Num clusters: {num_clusters}")
@@ -88,11 +88,9 @@ if __name__ == "__main__":
         with open(args.cluster_file, "r") as f:
             cluster_dicts = json.load(f)
     
-    #inspect(cluster_dicts[0])
+    #inspect(cluster_dicts["cluster_to_sent"])
 
     for tau in [0.1, 0.3, 0.5]:
         c = cluster(args.coref_scored_file, tau, args.method)
-        #print(c[0])
-        #print(c[1])
         inspect(c[0])
     

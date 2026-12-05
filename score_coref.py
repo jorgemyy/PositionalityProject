@@ -13,7 +13,8 @@ from PairedRL.train_event_coref import convert_examples_to_features, feature2vec
 
 
 device_str = "cuda" if torch.cuda.is_available() else "cpu"
-coref_pretrain_model_dir = "./roberta-large" #"/Users/jorgemy/models/roberta-large"
+coref_pretrain_model_dir = "./roberta-large" 
+#coref_pretrain_model_dir = "/Users/jorgemy/models/roberta-large"
 coref_tokenizer = RobertaTokenizer.from_pretrained(coref_pretrain_model_dir, do_lower_case=True)
 
 COREF_FILE_NAME = "coref.test"
