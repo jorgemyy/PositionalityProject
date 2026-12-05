@@ -3,15 +3,13 @@ import re
 import random
 import os
 import json
-import argparse
+import pickle
 import numpy as np
 import pandas as pd
 from dataclasses import dataclass
-from datetime import datetime
 from tqdm import tqdm
 from rouge_score import rouge_scorer
 from sentence_transformers import CrossEncoder
-from langchain_huggingface import HuggingFaceEmbeddings
 
 from model import query_ollama_once
 from retrieval import retrieve_examples
@@ -57,12 +55,11 @@ HUG_EMBEDDING_MODEL = "sentence-transformers/all-mpnet-base-v2"
 # Generate nested dictionary for each prompt configuration. Save this to json, then return a nested dict version
 # mask_tag -> summary_mode -> retrieval_mode -> retrieval_display_mode -> Prompt (str)
 #                                                                         Results (dict)
-#                                               Retrieved (list)          
-def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cluster_dicts=None, debug=False):
-    parsed_source = parse_source(source)
-    vs_data_folder = os.path.join(data_folder,"vs")
-    vector_store = build_vectorstore(parsed_source.sentences, vs_data_folder, embeddings, title)
+#                                               Retrieved (list)      
+# Also generate json of summaries
 
+
+def get_summaries(parsed_source, vector_store, gold_summary, title, ps, es, cluster_dicts=None, debug=False):
     results = {}
     rows = []
 
@@ -76,40 +73,24 @@ def get_results(source, gold_summary, data_folder, embeddings, title, ps, es, cl
             # get No RAG baseline
             source = render_source(parsed_source, mask_headers=mask_header)
             base_prompt = prompt + f"\n\n {source}"
-            results[mask_tag][summary_mode] = {}
-            results[mask_tag][summary_mode]["No RAG"] = {}
-            results[mask_tag][summary_mode]["No RAG"]["None"] = {}
-            results[mask_tag][summary_mode]["No RAG"]["None"]["Prompt"] = base_prompt
-            results[mask_tag][summary_mode]["No RAG"]["None"]["Results"], summaries = get_results_from_prompt(base_prompt, gold_summary, parsed_source, source, [], {}, vector_store, es, ps, debug)
+            summaries = get_summaries_from_prompt(base_prompt, ps, es, gold_summary, debug)
             rows.extend([[title, mask_tag, summary_mode, "No RAG", "None", [], {}, s] for s in summaries])
             
             for retrieval_mode in ps.retrieval_modes:
                 retrieved_sentences, retrieved_indices, retrieved_clusters = retrieve_examples(vector_store, ps.prompt_k, query, parsed_source.sentences, retrieval_mode, cluster_dicts)
-                results[mask_tag][summary_mode][retrieval_mode] = {}
-
                 source = render_source(parsed_source, retrieved_indices, mask_header)
                 
                 for retrieval_display_mode in ps.retrieval_display_modes:
-                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode] = {}
-
                     if retrieval_display_mode == "Hard": 
-                        if mask_header != ps.mask_headers[0]: # masking does effectively nothing for hard retrieval, so repeat first results to cut runtime
-                            other_mask_tag = "Masked" if ps.mask_headers[0] else "Unmasked"
-                            other_mask_path = results[other_mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]
-                            results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = other_mask_path["Prompt"]
-                            results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"] = other_mask_path["Results"]
-                            continue
-                        else:
-                            prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r}" for i, r in enumerate(retrieved_sentences)])
-
+                        if mask_header != ps.mask_headers[0]:
+                            continue # no difference between masked and unmasked
+                        prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r}" for i, r in enumerate(retrieved_sentences)])
                     else:
                         prompt_vers = f"{prompt} Potentially relevant sentences are bolded. \n\n {source}"
-                
-                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Prompt"] = prompt_vers
-                    results[mask_tag][summary_mode][retrieval_mode][retrieval_display_mode]["Results"], summaries = get_results_from_prompt(prompt_vers, gold_summary, parsed_source, source, retrieved_indices, retrieved_clusters, vector_store, es, ps, debug)
+                    summaries = get_summaries_from_prompt(prompt_vers, ps, es, gold_summary, debug)
                     rows.extend([[title, mask_tag, summary_mode, retrieval_mode, retrieval_display_mode, retrieved_indices, retrieved_clusters, s] for s in summaries])
 
-    return results, rows
+    return rows
 
 
 
@@ -159,33 +140,13 @@ def render_source(parsed, retrieved_indices = [], mask_headers=False):
     return "\n".join(lines).strip()
 
 
-# get results dictionary for a given prompt
-def get_results_from_prompt(prompt, gold_summary, parsed_source, source, retrieved_indices, retrieved_clusters, vector_store, es, ps, debug):
-    count_dict, sum_results, summaries = generate_eval_summary_results(prompt, gold_summary, parsed_source.sentences, source, retrieved_indices, vector_store, es, ps, debug=debug)
+def get_summaries_from_prompt(prompt, ps, es, gold_summary, debug):
+    summaries = []
+    for i in tqdm(range(es.num_calls), desc='Generating Summaries', total=es.num_calls):
+        summary = query_ollama_once(prompt, ps.model, ps.max_tokens) if not debug else gold_summary
+        summaries.append(summary)
+    return summaries
 
-    if debug:
-        return {"Rouge 1 F1 Avg": random.random(),
-            "Rouge 1 F1 Std": random.uniform(0,0.1),
-            "Rouge 2 F1 Avg": random.random(),
-            "Rouge 2 F1 Std": random.uniform(0,0.1),
-            #"SummaC Conv Avg": random.random,
-            #"SummaC Conv Std": random.uniform(0,0.1),
-            "Summary Attribution % Avg": random.random(),
-            "Summary Attribution % Std": random.uniform(0,0.1),
-            "Retrieved Sentence Attribution % Avg": random.random(),
-            "Retrieved Sentence Attribution % Std": random.uniform(0,0.1),
-            "Retrieved Sentence Attribution Share Avg": random.random(),
-            "Retrieved Sentence Attribution Share Std": random.uniform(0,0.1),
-            "Len Summary Sentences Avg": random.random(),
-            "Len Summary Sentences Std": random.uniform(0,0.1),
-            "Retrieved": retrieved_indices,
-            "Retrieved Clusters": retrieved_clusters,
-            "Count Dict": count_dict,
-            "Len Source Sents": len(parsed_source.sentences),
-            "Headers": parsed_source.headers}, summaries
-    
-
-    return get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_dict, parsed_source), summaries
 
 
 def get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_dict, parsed_source):
@@ -218,24 +179,9 @@ def get_results_dict(sum_results, retrieved_indices, retrieved_clusters, count_d
         "Headers": parsed_source.headers}
 
 
-# call model and get count_dict and summary scores 
-def generate_eval_summary_results(prompt, gold_summary, source_sents, source, retrieved_indices, vector_store, es, ps, debug=False, threshold = 0.25):
-    count_dict = {}
-    sum_results = []
-    summaries = []
-    for i in tqdm(range(es.num_calls), desc='Generating Summaries', total=es.num_calls):
-        summary = query_ollama_once(prompt, ps.model, ps.max_tokens) if not debug else gold_summary
-        results, count_dict = eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_store, count_dict, es, threshold)
-        sum_results.append(results)
-        summaries.append(summary)
-
-    return count_dict, sum_results, summaries
-
-
-def eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_store, count_dict, es, threshold = 0.25):
+def eval_summary(summary, cache, retrieved_indices, gold_summary, count_dict, es, threshold = 0.25):
     summary_sents = nltk.sent_tokenize(summary)
-
-    count_dict, attributions, unatributed_count = get_most_represented_source_sentences(summary_sents, source_sents, vector_store, count_dict, es, threshold)
+    count_dict, attributions, unatributed_count = get_most_represented_source_sentences(summary_sents, cache, count_dict, threshold)
     n_sents = len(attributions)
     attributed_count = n_sents - unatributed_count
 
@@ -254,96 +200,74 @@ def eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_
     }, count_dict
 
 
-# Get count_dict for most represented source sentences, also reporting attribution tuples and number unattributed 
-def get_most_represented_source_sentences(summary_sents, source_sents, vs, count_dict, es, threshold):
-    pairs = [] # source_sent, summary_sent. Note this order because we check if the source entails the summary.
-    owners = [] # summary_idx, source_idx
-
-    # find k most similar to reduce cost, because most entailments will also be semantically similar
-    if es.eval_k:
-        print("Embedding summary")
-        query_vecs = vs.embeddings.embed_documents(summary_sents)
-        print("Embedded summary")
-        pairs, owners = [], []
-        for s_idx, vec in enumerate(query_vecs):
-            for doc in vs.similarity_search_by_vector(vec, k=es.eval_k):
-                pairs.append((doc.page_content, summary_sents[s_idx])) # each summary sent gets k source candidates
-                owners.append((s_idx, doc.metadata["idx"]))
-    else:
-        pairs = [(src, summ) for summ in summary_sents for src in source_sents]
-        owners = [(s, i) for s in range(len(summary_sents)) for i in range(len(source_sents))]
-
-    print("Predicting entailments")
-    scores = es.nli_model.predict(pairs)[:, 1]
-    print("Predicted entailments")
-    
-    candidates = {i: {} for i in range(len(summary_sents))}
-    for (sum_idx, src_idx), score in zip(owners, scores):
-        candidates[sum_idx][src_idx] = float(score)
-
-    attributions = []
-    unattributed_count = 0
-
-    for sum_idx, sum_sent in enumerate(summary_sents):
-        cands = candidates[sum_idx]
-
-        if not cands:  # retriever returned nothing
-            unattributed_count += 1
-            attributions.append((sum_sent, None, 0.0))
+# Get count_dict for most represented source sentences, also reporting attribution tuples and number unattributed
+def get_most_represented_source_sentences(summary_sents, cache, count_dict, threshold):
+    attributions, unattributed = [], 0
+    for s in summary_sents:
+        cands = {source_idx: score for source_idx, score in cache.get(s, {}).items()}
+        if not cands: # retriever returned nothing
+            unattributed += 1
+            attributions.append((s, None, 0.0))
             continue
-
         best_idx = max(cands, key=cands.get)
         best_score = cands[best_idx]
-
-        if best_score >= threshold: # update running count for source sentence
+        if best_score >= threshold:
             count_dict[best_idx] = count_dict.get(best_idx, 0) + 1
-            attributions.append((sum_sent, best_idx, best_score))
+            attributions.append((s, best_idx, best_score))
         else:
-            unattributed_count += 1
-            attributions.append((sum_sent, None, best_score))
+            unattributed += 1
+            attributions.append((s, None, best_score))
+    return count_dict, attributions, unattributed
 
-    return count_dict, attributions, unattributed_count
+
+def build_nli_cache(summaries, vector_store, es, path):
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    uniq = list(dict.fromkeys(sentence for s in summaries for sentence in nltk.sent_tokenize(s)))
+    print(len(uniq), "Unique summary sentences")
+    vecs = vector_store.embeddings.embed_documents(uniq) # one batched call
+
+    pairs = [] # source_sent, summary_sent. Note this order because we check if the source entails the summary.
+    owners = [] # summary_idx, source_idx
+    for sum_sent, v in tqdm(zip(uniq, vecs), total=len(uniq), desc="Candidates"):
+        for doc in vector_store.similarity_search_by_vector(v, k=es.eval_k): # find k most similar to reduce cost, because most entailments will also be semantically similar
+            pairs.append((doc.page_content, sum_sent)) #source sent, sum sent
+            owners.append((sum_sent, doc.metadata["idx"])) #sum sent, source idx
+    print(len(pairs), "Pairs")
+    out = es.nli_model.predict(pairs, batch_size=128, show_progress_bar=True)[:,1]
+    cache = {}
+    for (sum_sent, source_idx), score in zip(owners, out):
+        cache.setdefault(sum_sent, {})[source_idx] = score
+    with open(path, "wb") as f:
+        pickle.dump(cache, f)
+    return cache
 
 
-data_folder = 'data'
-DATA_FILE = "bios_filtered.csv.gz"
-PER_BIO_REPOS = "per_bio_repos"
-def eval_summary_from_previous_run(summaries_json, es, embeddings):
-    df = pd.read_csv(os.path.join(data_folder, DATA_FILE))
-    
+def eval_summaries_from_rows(summary_rows, es, parsed_source, cache, gold_summary):
     count_dict = {}
     sum_results = {}
-    with open(summaries_json, "r") as f:
-        summaries = json.load(f)
 
-    old_title = ""
     old_path = ""
-    for sum_row in tqdm(summaries, desc='Evaluating Summaries', total = len(summaries)):
+    for sum_row in tqdm(summary_rows, desc='Evaluating Summaries', total = len(summary_rows)):
         title, masked, summary_mode, retrieval_mode, retrieval_display_mode, retrieved_indices, retrieved_clusters, summary = sum_row
 
         path = f"{title}/{masked}/{summary_mode}/{retrieval_mode}/{retrieval_display_mode}"
         if path not in sum_results.keys():
             sum_results[path] = {}
-
-        if title != old_title:
-            row = df[df["title"].str.replace(" ","").isin([title])].iloc[0]
-            source = row["full_text"]
-            gold_summary = row["summary"]
-
-            parsed_source = parse_source(source)
-            source_sents = parsed_source.sentences
-            vs_data_folder = os.path.join(data_folder, PER_BIO_REPOS, title, "vs")
-            vector_store = build_vectorstore(source_sents, vs_data_folder, embeddings, title)
-
-            source = render_source(parsed_source, retrieved_indices, masked) 
-            old_title = title
         
         if path != old_path:
-            sum_results[path]["Res"] = []
+            if sum_results[path] == {}:
+                sum_results[path]["Res"] = []
+                count_dict = {} 
+            else: 
+                count_dict = sum_results[path]["Count Dict"] # in case of out of order
+
             sum_results[path]["Ret Ind"] = retrieved_indices
             sum_results[path]["Ret Clust"] = retrieved_clusters
             sum_results[path]["Source"] = parsed_source
 
+            source = render_source(parsed_source, retrieved_indices, masked)
             prompt = GENERATION_PROMPTS[summary_mode]   
             if retrieval_display_mode == "None":
                 prompt_vers = prompt + f"\n\n {source}"
@@ -354,16 +278,15 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings):
                 prompt_vers = HARD_GENERATION_PROMPTS[summary_mode] + "\n" + "\n".join([f"{i}: {r}" for i, r in enumerate(retrieved_sentences)])
             sum_results[path]["Prompt"] = prompt_vers
 
-            count_dict = {}
             old_path = path
 
-        results, count_dict = eval_summary(summary, source_sents, retrieved_indices, gold_summary, vector_store, count_dict, es)
+        results, count_dict = eval_summary(summary, cache, retrieved_indices, gold_summary, count_dict, es)
         sum_results[path]["Count Dict"] = count_dict
         sum_results[path]["Res"].append(results)
 
     all_results = {}
     for path, res in sum_results.items():
-        layers = path.split("/")
+        layers = path.split("/")[1:]
         current = all_results
         for layer in layers[:-1]:
             current = current.setdefault(layer, {})
@@ -372,32 +295,3 @@ def eval_summary_from_previous_run(summaries_json, es, embeddings):
         current[layers[-1]] = {"Prompt": res["Prompt"], "Results": results}
     
     return all_results
-
-
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("--eval_k", type=int, default=10)
-    parser.add_argument("--results_folder", type=str, default='results')
-    parser.add_argument("--sum_json", type=str, required=True)
-
-    args = parser.parse_args()
-
-    embeddings = HuggingFaceEmbeddings(model_name = HUG_EMBEDDING_MODEL)
-    model_conv = None
-    scorer = rouge_scorer.RougeScorer(['rouge1','rouge2'])
-    nli_model = CrossEncoder('cross-encoder/nli-deberta-v3-base')
-    num_calls = 2
-    es = EvalSettings(args.eval_k, 
-                      model_conv, 
-                      nli_model, 
-                      scorer,
-                      num_calls)
-    
-    all_results = eval_summary_from_previous_run(args.sum_json, es, embeddings)
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    file_name = f"out-{timestamp}.json" 
-    with open(os.path.join(args.results_folder,file_name), "w") as f:
-        json.dump(all_results, f, indent=4)

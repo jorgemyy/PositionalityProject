@@ -1,6 +1,7 @@
 import argparse
 import os
 import json
+import torch
 import pandas as pd
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,7 +10,7 @@ from sentence_transformers import CrossEncoder
 from langchain_huggingface import HuggingFaceEmbeddings
 #from summac.model_summac import SummaCConv
 
-from evaluate import get_results
+from evaluate import parse_source, build_vectorstore, build_nli_cache, get_summaries, eval_summaries_from_rows
 from cluster import cluster
 
 HUG_EMBEDDING_MODEL = "sentence-transformers/all-mpnet-base-v2"
@@ -70,7 +71,7 @@ def main(args):
     embeddings = HuggingFaceEmbeddings(model_name = HUG_EMBEDDING_MODEL)
 
     to_bool = {"True": True, "False": False}
-    mask_headers = [to_bool[m] for m in args.mask_headers]
+    mask_headers = [to_bool[m] for m in args.mask_headers] if args.mask_headers else None
 
     ps = PromptSettings(args.prompt_k, 
                         args.summary_mode, 
@@ -91,9 +92,14 @@ def main(args):
         rows = df[df["title"].isin(args.bio)]
     else:
         rows = df.sample(n=args.n, random_state=42) if args.n else df.sample(n=1, random_state=42)
+
+    print("cuda:", torch.cuda.is_available(), "| n_gpu:", torch.cuda.device_count(), "| torch cuda:", torch.version.cuda)
+    print("NLI device:", next(es.nli_model.model.parameters()).device)
+    print("embedding device:", embeddings._client.device)
     
     all_results = {}
     summary_rows = []
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     for i, row in rows.iterrows():
         title = row["title"].replace(" ","")
         source = row["full_text"]
@@ -116,27 +122,39 @@ def main(args):
             else:
                 cluster_dicts = load_clusters(cluster_path)
 
-        all_results[title], sum_rows = get_results(source, gold_summary, bio_data_folder, embeddings, title, ps, es, cluster_dicts, args.debug)
-        summary_rows.extend(sum_rows)
+        parsed_source = parse_source(source)
+        source_sents = parsed_source.sentences
+        vs_data_folder = os.path.join(bio_data_folder, "vs")
+        vector_store = build_vectorstore(source_sents, vs_data_folder, embeddings, title)
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+        if args.sum_json:
+            with open(args.sum_json, "r") as f:
+                summary_rows = json.load(f)
+        else:
+            summary_rows = get_summaries(parsed_source, vector_store, gold_summary, title, ps, es, cluster_dicts, args.debug)
+            rows_file_name = f"summaries-{args.num_calls}-{timestamp}-{title}.json"
+            with open(os.path.join(args.results_folder,rows_file_name), "w") as f:
+                json.dump(summary_rows, f, indent=4)
+
+        cache_path = os.path.join(bio_data_folder, "nli_cache.pkl")
+        cache = build_nli_cache([s[-1] for s in summary_rows], vector_store, es, cache_path)
+        all_results[title] = eval_summaries_from_rows(summary_rows, es, parsed_source, cache, gold_summary)
+
     mod = "" if args.model == "tinyllama:latest" else f"-{args.model}"
     file_name = f"out{mod}-{args.num_calls}-{timestamp}.json" 
-    rows_file_name = f"summaries-{args.num_calls}-{timestamp}.json"
     with open(os.path.join(args.results_folder,file_name), "w") as f:
         json.dump(all_results, f, indent=4)
-
-    with open(os.path.join(args.results_folder,rows_file_name), "w") as f:
-        json.dump(summary_rows, f, indent=4)
     
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("--retrieval_mode", nargs='+', required=True, choices=["Std RAG", "Evnt RAG"]) 
-    parser.add_argument("--summary_mode", nargs='+', required=True, choices=["General", "Career", "Personal"])
-    parser.add_argument("--retrieval_display_mode", nargs='+', required=True, choices=["Hard", "Soft"])
-    parser.add_argument("--mask_headers", nargs="+", required=True, choices=['True', 'False'])
+    parser.add_argument("--sum_json", type=str) #MUST ALSO INPUT NUM_CALLS CORRESPONDING TO FILE
+
+    parser.add_argument("--retrieval_mode", nargs='+', choices=["Std RAG", "Evnt RAG"]) 
+    parser.add_argument("--summary_mode", nargs='+', choices=["General", "Career", "Personal"])
+    parser.add_argument("--retrieval_display_mode", nargs='+', choices=["Hard", "Soft"])
+    parser.add_argument("--mask_headers", nargs="+", choices=['True', 'False'])
 
     parser.add_argument("--model", type=str, default="tinyllama:latest")
 
