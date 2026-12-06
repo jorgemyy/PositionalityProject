@@ -9,7 +9,8 @@ from nltk.tokenize import TreebankWordTokenizer
 from evaluate import parse_source
 
 #REPO = "jorggg/bio"
-bio_pretrain_model_dir = "./final/seed42/best" #"./bio_local"
+#bio_pretrain_model_dir = "./final/seed42/best"
+bio_pretrain_model_dir = "./bio_local"
 bio_tokenizer = AutoTokenizer.from_pretrained(bio_pretrain_model_dir)
 bio_model = AutoModelForTokenClassification.from_pretrained(bio_pretrain_model_dir).eval()
 word_tok = TreebankWordTokenizer()

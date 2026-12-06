@@ -157,7 +157,7 @@ def metric_comparisons():
 
     st.header("2. Effect of Summary Type")
 
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3 = st.columns(3)
 
     with col1:
         subject = st.selectbox("Subject", subjects, key="summary_subject")
@@ -166,14 +166,12 @@ def metric_comparisons():
         mask = st.selectbox("Mask Mode", masked, key="mask_retrieval")
 
     with col3:
-        retrieval = st.selectbox("Retrieval Mode", retrievals, key="summary_retrieval")
-
-    with col4:
         metric = st.selectbox("Metric", metrics, key="summary_metric")
 
-    summary_records = [r for r in records if r["Subject"] == subject and r["Mask Mode"] == mask and r["Retrieval Mode"] == retrieval]
+    summary_records = [r for r in records if r["Subject"] == subject and r["Mask Mode"] == mask 
+        and (r["Retrieval Mode"] == "No RAG" or r["Retrieval Display Mode"] == soft_display)]
 
-    out2 = grouped_comparison(summary_records, f"{metric} Avg", x_level="Summary Mode", hue_level="Retrieval Display Mode", title=f"{subject}/{retrieval}/{metric}: {" vs ".join(summaries)}")
+    out2 = grouped_comparison(summary_records, f"{metric} Avg", x_level="Summary Mode", hue_level="Retrieval Mode", title=f"{subject}/{mask}/{metric}: {" vs ".join(summaries)}")
     st.pyplot(out2)
 
     st.divider()
@@ -268,7 +266,7 @@ def odds_ratio():
         if retrieval == "No RAG":
             display = "None"
         else:
-            display = st.selectbox("Retrieval Display Mode", set(sr_df["Retrieval Display Mode"].dropna()), key=f"odds_display{i}")
+            display = st.selectbox("Retrieval Display Mode", set(sr_df["Retrieval Display Mode"].dropna()) - {'None'}, key=f"odds_display{i}")
     
         path = [title, mask, summary, retrieval, display]
         filters.append({level_name: level for level_name, level in zip(LEVELS, path)})

@@ -1805,6 +1805,126 @@
                                 "241": "Personal life"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.\n0: Her mother, Margaret Hutton (n\u00e9e Little; 1896\u20131977), was a Scottish secretary from Glasgow, and her father, Nathaniel Smith (1902\u20131991), was a public-health pathologist from Newcastle upon Tyne, who worked at the University of Oxford.\n1: In 1994, Smith received an honorary Doctor of Letters (DLitt) from the University of Cambridge.Davis, E.  In October 2017, Smith was conferred with an honorary fellowship of Mansfield College, Oxford.\n2: She had older twin brothers, Alistair (died 1981) and Ian.\n3: In 1986, she was awarded an honorary Doctor of Letters (DLitt) from the University of Bath.\n4: The latter went to architecture school.\n5: Over her distinguished career she has been recognized by the Academy of Motion Picture Arts and Sciences for the following performances:\n6: In 1971, Smith was conferred an honorary doctor of letters (DLitt) by the University of St Andrews.\n7: His first feature was Room at the Top with Simone Signoret and he made The Innocents with Deborah Kerr and The Pumpkin Eater with Anne Bancroft \u2013 he knows how to show women's temperatures and their mind-body inter-actions.\n8: The new play by Christopher Hampton is a one-woman solo play consisting of Smith giving an extended monologue as Pomsel, an elderly German woman who, in her youth, wound up working as a secretary for Joseph Goebbels at the Ministry of Propaganda.\n9: She is also a patron of the Oxford Playhouse, where she first began her illustrious career.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.17461928168706053,
+                            "Rouge 1 F1 Std": 0.029106356768088842,
+                            "Rouge 2 F1 Avg": 0.03138794782616573,
+                            "Rouge 2 F1 Std": 0.009793478682552802,
+                            "Summary Attribution % Avg": 0.4560090187590188,
+                            "Summary Attribution % Std": 0.22862382481574411,
+                            "Retrieved Sentence Attribution % Avg": 0.3537994227994228,
+                            "Retrieved Sentence Attribution % Std": 0.2089345792312989,
+                            "Retrieved Sentence Attribution Share Avg": 0.7781088310093836,
+                            "Retrieved Sentence Attribution Share Std": 0.28852698610799177,
+                            "Len Summary Sentences Avg": 6.915,
+                            "Len Summary Sentences Std": 2.892710666485675,
+                            "Retrieved": [
+                                24,
+                                218,
+                                27,
+                                217,
+                                28,
+                                219,
+                                216,
+                                156,
+                                80,
+                                251
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    24,
+                                    218,
+                                    27,
+                                    217,
+                                    28,
+                                    219,
+                                    216,
+                                    156,
+                                    80,
+                                    251
+                                ]
+                            },
+                            "Count Dict": {
+                                "24": 152,
+                                "27": 135,
+                                "251": 78,
+                                "179": 11,
+                                "250": 2,
+                                "28": 23,
+                                "156": 56,
+                                "38": 3,
+                                "226": 3,
+                                "79": 6,
+                                "219": 45,
+                                "245": 7,
+                                "101": 2,
+                                "253": 2,
+                                "1": 2,
+                                "80": 27,
+                                "62": 5,
+                                "218": 19,
+                                "240": 3,
+                                "127": 3,
+                                "158": 3,
+                                "49": 3,
+                                "215": 1,
+                                "222": 2,
+                                "217": 3,
+                                "149": 3,
+                                "25": 4,
+                                "56": 1,
+                                "216": 6,
+                                "195": 1,
+                                "70": 2,
+                                "220": 1,
+                                "82": 2,
+                                "241": 1,
+                                "18": 4,
+                                "99": 1,
+                                "256": 5,
+                                "252": 5,
+                                "5": 6,
+                                "0": 3,
+                                "234": 1,
+                                "258": 2,
+                                "153": 1,
+                                "157": 1,
+                                "118": 1,
+                                "257": 1,
+                                "54": 2,
+                                "244": 3,
+                                "205": 1,
+                                "31": 1,
+                                "124": 4,
+                                "30": 2,
+                                "77": 1,
+                                "122": 1,
+                                "232": 1,
+                                "155": 2,
+                                "148": 1,
+                                "255": 1,
+                                "134": 1,
+                                "66": 3,
+                                "151": 2,
+                                "246": 1,
+                                "170": 1,
+                                "6": 1,
+                                "17": 1,
+                                "95": 1,
+                                "3": 1,
+                                "103": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -1914,6 +2034,97 @@
                                 "177": 1,
                                 "64": 1,
                                 "23": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.\n0: Her mother, Margaret Hutton (n\u00e9e Little; 1896\u20131977), was a Scottish secretary from Glasgow, and her father, Nathaniel Smith (1902\u20131991), was a public-health pathologist from Newcastle upon Tyne, who worked at the University of Oxford.\n1: She is one of the few artists to achieve the Triple Crown of Acting, having received highest achievement for film, television and theatre, winning two Academy Awards, a Tony Award and four Primetime Emmy Awards.\n2: She received the Society of London Theatre Special Award in 2010.\n3: She received her record fifth Evening Standard Theatre Award for Best Actress for her performance.\n4: In 2003, Smith received her first Primetime Emmy Award in the Lead Actress in a Limited Series or Movie category for her role as Mrs. Emily Delahunty in the HBO Television film My House in Umbria.\n5: In 1978, Smith played opposite Michael Caine in Neil Simon's California Suite, playing an Oscar loser, for which she received the 1978 Academy Award for Best Supporting Actress.\n6: Smith was made a Member of the Order of the Companions of Honour (CH) for services to drama in the 2014 Queen's Birthday Honours, becoming the third actress to receive the honour, after Dame Sybil Thorndike (1970) and Dame Judi Dench (2005).\n7: In 1994, Smith received an honorary Doctor of Letters (DLitt) from the University of Cambridge.Davis, E.  In October 2017, Smith was conferred with an honorary fellowship of Mansfield College, Oxford.\n8: She has also received a Tony Award, four Primetime Emmy Awards, five British Academy Film Awards, three Golden Globe Awards, and five Screen Actors Guild Awards.\n9: On 10 April 1999, Smith received the William Shakespeare Award for Classical Theatre (The Will Award) presented by the Shakespeare Theatre Company in Washington, D.C. in recognition of her significant contribution to classical theatre in the US.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.33448463407467416,
+                            "Rouge 1 F1 Std": 0.019655880631190403,
+                            "Rouge 2 F1 Avg": 0.13947340657442756,
+                            "Rouge 2 F1 Std": 0.018447296795241604,
+                            "Summary Attribution % Avg": 0.6393430735930735,
+                            "Summary Attribution % Std": 0.17170734698322526,
+                            "Retrieved Sentence Attribution % Avg": 0.5343104256854256,
+                            "Retrieved Sentence Attribution % Std": 0.17352088616253838,
+                            "Retrieved Sentence Attribution Share Avg": 0.8375530303030303,
+                            "Retrieved Sentence Attribution Share Std": 0.16513908762634913,
+                            "Len Summary Sentences Avg": 7.195,
+                            "Len Summary Sentences Std": 1.818509004651888,
+                            "Retrieved": [
+                                24,
+                                2,
+                                10,
+                                67,
+                                92,
+                                126,
+                                215,
+                                218,
+                                226,
+                                234
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    24
+                                ],
+                                "58": [
+                                    2,
+                                    10,
+                                    67,
+                                    92,
+                                    126,
+                                    215,
+                                    218,
+                                    226,
+                                    234
+                                ]
+                            },
+                            "Count Dict": {
+                                "24": 223,
+                                "2": 216,
+                                "219": 14,
+                                "218": 23,
+                                "10": 7,
+                                "18": 2,
+                                "215": 40,
+                                "226": 140,
+                                "92": 14,
+                                "234": 62,
+                                "5": 89,
+                                "239": 1,
+                                "229": 1,
+                                "13": 9,
+                                "77": 1,
+                                "28": 1,
+                                "258": 1,
+                                "235": 2,
+                                "20": 2,
+                                "126": 23,
+                                "3": 11,
+                                "0": 1,
+                                "230": 1,
+                                "233": 1,
+                                "223": 7,
+                                "50": 2,
+                                "57": 2,
+                                "67": 1,
+                                "19": 1,
+                                "7": 2,
+                                "153": 2,
+                                "125": 1,
+                                "17": 2,
+                                "214": 1,
+                                "14": 1,
+                                "75": 1,
+                                "1": 1
                             },
                             "Len Source Sents": 259,
                             "Headers": {
@@ -2162,6 +2373,99 @@
                                 "241": "Personal life"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.\n0: Over her distinguished career she has been recognized by the Academy of Motion Picture Arts and Sciences for the following performances:\n1: In 1986, she was awarded an honorary Doctor of Letters (DLitt) from the University of Bath.\n2: The event was in support of The Royal Theatrical Fund, which provides support to those who have worked in the industry.\n3: Smith is a vice-president of the Chichester Cinema at New Park and a vice-president of the Royal Theatrical Fund which provides support for members of the entertainment profession that are unable to work due to illness, injury or infirmity.\n4: Hailed as one of Britain's most recognisable and prolific actresses, she was made a Dame by Queen Elizabeth II in 1990 for contributions to the Arts, and a Companion of Honour in 2014 for services to Drama.\n5: In 1994, Smith received an honorary Doctor of Letters (DLitt) from the University of Cambridge.Davis, E.  In October 2017, Smith was conferred with an honorary fellowship of Mansfield College, Oxford.\n6: In July 2012, she became a patron of the International Glaucoma Association, hoping to support the organisation and raise the profile of glaucoma.\n7: Her mother, Margaret Hutton (n\u00e9e Little; 1896\u20131977), was a Scottish secretary from Glasgow, and her father, Nathaniel Smith (1902\u20131991), was a public-health pathologist from Newcastle upon Tyne, who worked at the University of Oxford.\n8: In April 2016, she was awarded the Bodley Medal by the University of Oxford's Bodleian Libraries in recognition of her outstanding contribution to the performing arts.\n9: Smith was appointed a CBE in the 1970 New Year Honours, and was made a Dame (DBE) in the 1990 New Year Honours, for services to the performing arts.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.255550891806231,
+                            "Rouge 1 F1 Std": 0.02640429465529613,
+                            "Rouge 2 F1 Avg": 0.08141234467434366,
+                            "Rouge 2 F1 Std": 0.016247352073927152,
+                            "Summary Attribution % Avg": 0.5427400793650794,
+                            "Summary Attribution % Std": 0.2412805278984436,
+                            "Retrieved Sentence Attribution % Avg": 0.42418055555555556,
+                            "Retrieved Sentence Attribution % Std": 0.24650625669373938,
+                            "Retrieved Sentence Attribution Share Avg": 0.7793488824101069,
+                            "Retrieved Sentence Attribution Share Std": 0.28093815345665374,
+                            "Len Summary Sentences Avg": 5.72,
+                            "Len Summary Sentences Std": 2.4741867350707385,
+                            "Retrieved": [
+                                219,
+                                217,
+                                258,
+                                252,
+                                5,
+                                218,
+                                250,
+                                24,
+                                240,
+                                214
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    219,
+                                    217,
+                                    258,
+                                    252,
+                                    5,
+                                    218,
+                                    250,
+                                    24,
+                                    240,
+                                    214
+                                ]
+                            },
+                            "Count Dict": {
+                                "5": 282,
+                                "3": 16,
+                                "226": 22,
+                                "219": 36,
+                                "239": 2,
+                                "214": 40,
+                                "240": 24,
+                                "252": 29,
+                                "250": 24,
+                                "1": 15,
+                                "18": 7,
+                                "24": 9,
+                                "232": 2,
+                                "55": 2,
+                                "190": 1,
+                                "2": 7,
+                                "215": 8,
+                                "218": 11,
+                                "169": 1,
+                                "258": 3,
+                                "7": 6,
+                                "0": 2,
+                                "217": 1,
+                                "174": 1,
+                                "222": 1,
+                                "10": 2,
+                                "27": 2,
+                                "56": 1,
+                                "224": 1,
+                                "254": 1,
+                                "146": 1,
+                                "83": 2,
+                                "251": 1,
+                                "153": 2,
+                                "220": 2,
+                                "124": 2,
+                                "99": 2,
+                                "108": 2,
+                                "235": 1,
+                                "216": 1,
+                                "62": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -2278,6 +2582,113 @@
                                 "147": 1,
                                 "130": 1,
                                 "3": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.\n0: Smith was singled out for her performance in the film.\n1: Over her distinguished career she has been recognized by the Academy of Motion Picture Arts and Sciences for the following performances:\n2: In 1986, she was awarded an honorary Doctor of Letters (DLitt) from the University of Bath.\n3: In 1993, she was awarded with the BAFTA Special Award by the British Academy of Film and Television Arts.\n4: In 2013, she was awarded with the Evening Standard Icon Award.\n5: She was awarded the Shakespeare Prize by the Hamburg Alfred Toepfer Foundation in 1991.\n6: In March 2016, Smith was awarded the Critics' Circle Award for Distinguished Service to the Arts.\n7: In April 2016, she was awarded the Bodley Medal by the University of Oxford's Bodleian Libraries in recognition of her outstanding contribution to the performing arts.\n8: The event was in support of The Royal Theatrical Fund, which provides support to those who have worked in the industry.\n9: Smith is a vice-president of the Chichester Cinema at New Park and a vice-president of the Royal Theatrical Fund which provides support for members of the entertainment profession that are unable to work due to illness, injury or infirmity.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.2123014385912749,
+                            "Rouge 1 F1 Std": 0.028149687152781083,
+                            "Rouge 2 F1 Avg": 0.0521687289308824,
+                            "Rouge 2 F1 Std": 0.012759624140874429,
+                            "Summary Attribution % Avg": 0.38160281385281386,
+                            "Summary Attribution % Std": 0.2494225410408287,
+                            "Retrieved Sentence Attribution % Avg": 0.12426893939393939,
+                            "Retrieved Sentence Attribution % Std": 0.1881139979939043,
+                            "Retrieved Sentence Attribution Share Avg": 0.2947269303201507,
+                            "Retrieved Sentence Attribution Share Std": 0.3703552748900044,
+                            "Len Summary Sentences Avg": 4.415,
+                            "Len Summary Sentences Std": 1.6890159857147593,
+                            "Retrieved": [
+                                117,
+                                219,
+                                217,
+                                227,
+                                230,
+                                231,
+                                239,
+                                240,
+                                258,
+                                252
+                            ],
+                            "Retrieved Clusters": {
+                                "126": [
+                                    117,
+                                    219
+                                ],
+                                "178": [
+                                    217,
+                                    227,
+                                    230,
+                                    231,
+                                    239,
+                                    240
+                                ],
+                                "Solo": [
+                                    258
+                                ],
+                                "48": [
+                                    252
+                                ]
+                            },
+                            "Count Dict": {
+                                "62": 4,
+                                "5": 56,
+                                "0": 2,
+                                "2": 40,
+                                "3": 22,
+                                "252": 45,
+                                "219": 45,
+                                "226": 8,
+                                "217": 7,
+                                "258": 3,
+                                "1": 21,
+                                "127": 2,
+                                "83": 4,
+                                "229": 1,
+                                "70": 1,
+                                "7": 2,
+                                "19": 1,
+                                "18": 3,
+                                "124": 5,
+                                "55": 1,
+                                "250": 1,
+                                "239": 3,
+                                "110": 4,
+                                "234": 5,
+                                "205": 2,
+                                "197": 2,
+                                "153": 2,
+                                "149": 1,
+                                "215": 2,
+                                "231": 1,
+                                "230": 1,
+                                "240": 2,
+                                "251": 2,
+                                "108": 3,
+                                "17": 1,
+                                "232": 1,
+                                "174": 1,
+                                "222": 1,
+                                "214": 1,
+                                "49": 1,
+                                "247": 1,
+                                "42": 1,
+                                "99": 1,
+                                "167": 1,
+                                "224": 1,
+                                "14": 1,
+                                "117": 1,
+                                "16": 1,
+                                "75": 1
                             },
                             "Len Source Sents": 259,
                             "Headers": {
@@ -2443,6 +2854,110 @@
                                 "241": "Personal life"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.\n0: The film's plot is being described as a \"joyful and hilarious\" journey of a group of riotous working-class women from Dublin, whose pilgrimage to Lourdes in France leads them to discover each other's friendship and their own personal miracles.\"\n1: Pauline Kael wrote: \"Clayton is a felicitous choice to direct a character study film about a woman's rage against the Church for her wasted life.\n2: Hooked p.410 \u2013 411\n3: \"Kael, Pauline.\n4: During her childhood, Smith's parents told her the romantic story of how they had met on the train from Glasgow to London via Newcastle.\n5: \"Canby, Vincent (24 June 1976).\n6: When asked in 2013 if she was lonely, she replied, \"it seems a bit pointless, going on on one's own, and not having someone to share it with\".\n7: The Prime of Miss Jean Brodie is the cr\u00e8me de la cr\u00e8me.\"\n8: She moved with her family to Oxford when she was four years old.\n9: The sudden subsidings into wretched senile tears; the frustrated, dismissive flappings of her arm as her mind gropes impotently for a mislaid fact; the comic cunning with which she tries to cover over her patches of blankness; the beadily aggressive suspicion and the moments of alert cackling triumph - Smith's performance which, at the moment, is firmly on the right side of caricature, captures all this and more.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.13908024024909976,
+                            "Rouge 1 F1 Std": 0.02672613212775031,
+                            "Rouge 2 F1 Avg": 0.01802414082813502,
+                            "Rouge 2 F1 Std": 0.009881545882036151,
+                            "Summary Attribution % Avg": 0.46682196969696976,
+                            "Summary Attribution % Std": 0.2132542686308078,
+                            "Retrieved Sentence Attribution % Avg": 0.3516156204906205,
+                            "Retrieved Sentence Attribution % Std": 0.22003176827189452,
+                            "Retrieved Sentence Attribution Share Avg": 0.7230569948186529,
+                            "Retrieved Sentence Attribution Share Std": 0.3236806774851831,
+                            "Len Summary Sentences Avg": 5.88,
+                            "Len Summary Sentences Std": 1.6141871019184857,
+                            "Retrieved": [
+                                212,
+                                155,
+                                159,
+                                158,
+                                25,
+                                131,
+                                244,
+                                121,
+                                26,
+                                66
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    212,
+                                    155,
+                                    159,
+                                    158,
+                                    25,
+                                    131,
+                                    244,
+                                    121,
+                                    26,
+                                    66
+                                ]
+                            },
+                            "Count Dict": {
+                                "107": 4,
+                                "244": 119,
+                                "26": 136,
+                                "25": 128,
+                                "62": 12,
+                                "82": 3,
+                                "149": 2,
+                                "115": 10,
+                                "155": 12,
+                                "157": 16,
+                                "0": 17,
+                                "252": 3,
+                                "28": 2,
+                                "66": 1,
+                                "253": 8,
+                                "124": 2,
+                                "200": 1,
+                                "222": 1,
+                                "148": 2,
+                                "190": 1,
+                                "61": 2,
+                                "179": 3,
+                                "217": 3,
+                                "141": 1,
+                                "180": 2,
+                                "250": 3,
+                                "241": 1,
+                                "27": 3,
+                                "77": 4,
+                                "37": 1,
+                                "184": 1,
+                                "256": 2,
+                                "24": 2,
+                                "255": 1,
+                                "65": 1,
+                                "257": 2,
+                                "159": 1,
+                                "158": 1,
+                                "212": 1,
+                                "169": 1,
+                                "127": 1,
+                                "38": 1,
+                                "188": 3,
+                                "248": 1,
+                                "12": 2,
+                                "70": 1,
+                                "29": 1,
+                                "167": 1,
+                                "84": 1,
+                                "240": 1,
+                                "121": 1,
+                                "117": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -2520,6 +3035,115 @@
                                 "257": 2,
                                 "6": 1,
                                 "56": 1
+                            },
+                            "Len Source Sents": 259,
+                            "Headers": {
+                                "23": "Early life",
+                                "30": "Career",
+                                "214": "Acting credits, awards and legacy",
+                                "241": "Personal life"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.\n0: The film's plot is being described as a \"joyful and hilarious\" journey of a group of riotous working-class women from Dublin, whose pilgrimage to Lourdes in France leads them to discover each other's friendship and their own personal miracles.\"\n1: Pauline Kael wrote: \"Clayton is a felicitous choice to direct a character study film about a woman's rage against the Church for her wasted life.\n2: Hooked p.410 \u2013 411\n3: \"Kael, Pauline.\n4: During her childhood, Smith's parents told her the romantic story of how they had met on the train from Glasgow to London via Newcastle.\n5: \"Canby, Vincent (24 June 1976).\n6: When asked in 2013 if she was lonely, she replied, \"it seems a bit pointless, going on on one's own, and not having someone to share it with\".\n7: The Prime of Miss Jean Brodie is the cr\u00e8me de la cr\u00e8me.\"\n8: She moved with her family to Oxford when she was four years old.\n9: The sudden subsidings into wretched senile tears; the frustrated, dismissive flappings of her arm as her mind gropes impotently for a mislaid fact; the comic cunning with which she tries to cover over her patches of blankness; the beadily aggressive suspicion and the moments of alert cackling triumph - Smith's performance which, at the moment, is firmly on the right side of caricature, captures all this and more.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.14101672938766674,
+                            "Rouge 1 F1 Std": 0.031351836502453274,
+                            "Rouge 2 F1 Avg": 0.01964018163252699,
+                            "Rouge 2 F1 Std": 0.010508505771805525,
+                            "Summary Attribution % Avg": 0.4556830808080808,
+                            "Summary Attribution % Std": 0.2197302965893065,
+                            "Retrieved Sentence Attribution % Avg": 0.3460313852813853,
+                            "Retrieved Sentence Attribution % Std": 0.20016634852736592,
+                            "Retrieved Sentence Attribution Share Avg": 0.7504626202812732,
+                            "Retrieved Sentence Attribution Share Std": 0.3057727385990273,
+                            "Len Summary Sentences Avg": 5.845,
+                            "Len Summary Sentences Std": 1.897623513766627,
+                            "Retrieved": [
+                                212,
+                                155,
+                                159,
+                                158,
+                                25,
+                                131,
+                                244,
+                                121,
+                                26,
+                                66
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    212,
+                                    155,
+                                    159,
+                                    158,
+                                    25,
+                                    131,
+                                    121,
+                                    66
+                                ],
+                                "184": [
+                                    244
+                                ],
+                                "86": [
+                                    26
+                                ]
+                            },
+                            "Count Dict": {
+                                "157": 16,
+                                "26": 142,
+                                "25": 126,
+                                "244": 113,
+                                "253": 7,
+                                "219": 5,
+                                "107": 4,
+                                "252": 2,
+                                "0": 16,
+                                "180": 2,
+                                "245": 1,
+                                "156": 1,
+                                "106": 1,
+                                "151": 1,
+                                "155": 5,
+                                "62": 13,
+                                "212": 1,
+                                "121": 1,
+                                "134": 1,
+                                "16": 1,
+                                "145": 1,
+                                "143": 1,
+                                "18": 2,
+                                "250": 5,
+                                "179": 8,
+                                "65": 3,
+                                "28": 3,
+                                "115": 4,
+                                "149": 3,
+                                "66": 2,
+                                "56": 3,
+                                "215": 1,
+                                "243": 1,
+                                "158": 2,
+                                "12": 1,
+                                "80": 1,
+                                "221": 2,
+                                "52": 3,
+                                "247": 1,
+                                "82": 1,
+                                "39": 2,
+                                "196": 1,
+                                "83": 1,
+                                "242": 1,
+                                "74": 1,
+                                "5": 1,
+                                "77": 3,
+                                "217": 1,
+                                "24": 1,
+                                "124": 2,
+                                "108": 1,
+                                "131": 1,
+                                "141": 1
                             },
                             "Len Source Sents": 259,
                             "Headers": {
@@ -4079,6 +4703,87 @@
                                 "139": "Acting credits and accolades"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.\n0: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n1: He is the eldest of six children.\n2: His foster brother, Michael Emery, is an archaeologist.\n3: Darbyshire, who died in 1993, was the co-author of 1953's Operation Ajax, a joint MI6-CIA military coup which overthrew democracy in Iran.\n4: He is the eldest child of Mark Fiennes (1933\u20132004), a farmer and photographer, and Jennifer Lash (1938\u20131993), a writer.\n5: A Shakespeare interpreter, he excelled onstage at the Royal National Theatre before having further success at the Royal Shakespeare Company.\n6: In 2018, he directed and starred in The White Crow, a biographical drama film about the Russian ballet dancer Rudolf Nureyev.\n7: In 2018, he received the Special Achievement Award for Outstanding Artistic Contribution at the Tokyo International Film Festival for directing the film The White Crow.\n8: Fiennes was born in Ipswich, England on 22 December 1962.\n9: 1993 was his \"breakout year\".",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.30928248594763635,
+                            "Rouge 1 F1 Std": 0.024645081021547017,
+                            "Rouge 2 F1 Avg": 0.09100756078929959,
+                            "Rouge 2 F1 Std": 0.019733253075090336,
+                            "Summary Attribution % Avg": 0.4130963203463203,
+                            "Summary Attribution % Std": 0.168409639259488,
+                            "Retrieved Sentence Attribution % Avg": 0.3770759379509379,
+                            "Retrieved Sentence Attribution % Std": 0.16426481651955688,
+                            "Retrieved Sentence Attribution Share Avg": 0.9173259755291006,
+                            "Retrieved Sentence Attribution Share Std": 0.1497883783541184,
+                            "Len Summary Sentences Avg": 7.98,
+                            "Len Summary Sentences Std": 1.9130081024397152,
+                            "Retrieved": [
+                                22,
+                                24,
+                                26,
+                                103,
+                                19,
+                                1,
+                                101,
+                                16,
+                                18,
+                                35
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    22,
+                                    24,
+                                    26,
+                                    103,
+                                    19,
+                                    1,
+                                    101,
+                                    16,
+                                    18,
+                                    35
+                                ]
+                            },
+                            "Count Dict": {
+                                "18": 140,
+                                "19": 103,
+                                "1": 134,
+                                "26": 27,
+                                "16": 104,
+                                "35": 9,
+                                "24": 9,
+                                "101": 81,
+                                "33": 34,
+                                "75": 2,
+                                "125": 1,
+                                "55": 1,
+                                "103": 3,
+                                "0": 4,
+                                "22": 19,
+                                "25": 1,
+                                "11": 2,
+                                "2": 1,
+                                "88": 3,
+                                "37": 2,
+                                "45": 1,
+                                "34": 1,
+                                "15": 1,
+                                "5": 1,
+                                "56": 1,
+                                "102": 1,
+                                "49": 1,
+                                "86": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -4180,6 +4885,88 @@
                                 "41": 1,
                                 "53": 3,
                                 "71": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's life, given these retrieved sentences from their Wikipedia biography.\n0: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n1: He is the eldest of six children.\n2: His foster brother, Michael Emery, is an archaeologist.\n3: Darbyshire, who died in 1993, was the co-author of 1953's Operation Ajax, a joint MI6-CIA military coup which overthrew democracy in Iran.\n4: He is the eldest child of Mark Fiennes (1933\u20132004), a farmer and photographer, and Jennifer Lash (1938\u20131993), a writer.\n5: A Shakespeare interpreter, he excelled onstage at the Royal National Theatre before having further success at the Royal Shakespeare Company.\n6: He began his career at the Open Air Theatre, Regent's Park, and also at the National Theatre before achieving prominence at the Royal Shakespeare Company (RSC).\n7: Ralph Nathaniel Twisleton-Wykeham-Fiennes ( ; born 22 December 1962) is an English actor, film producer, and director.\n8: Retrieved 29 October 2012 In 2013, Fiennes was both the director and the leading actor (in the role of Charles Dickens) in the well-received film The Invisible Woman.\n9: In 2018, he directed and starred in The White Crow, a biographical drama film about the Russian ballet dancer Rudolf Nureyev.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.3047463794083488,
+                            "Rouge 1 F1 Std": 0.024130603644782107,
+                            "Rouge 2 F1 Avg": 0.08256004745546949,
+                            "Rouge 2 F1 Std": 0.015206464140322864,
+                            "Summary Attribution % Avg": 0.3181051587301587,
+                            "Summary Attribution % Std": 0.16986595113232061,
+                            "Retrieved Sentence Attribution % Avg": 0.2902460317460317,
+                            "Retrieved Sentence Attribution % Std": 0.1513676489708117,
+                            "Retrieved Sentence Attribution Share Avg": 0.9371291448516579,
+                            "Retrieved Sentence Attribution Share Std": 0.14738037779525107,
+                            "Len Summary Sentences Avg": 7.485,
+                            "Len Summary Sentences Std": 1.5810676772358607,
+                            "Retrieved": [
+                                22,
+                                24,
+                                26,
+                                103,
+                                19,
+                                1,
+                                33,
+                                0,
+                                88,
+                                101
+                            ],
+                            "Retrieved Clusters": {
+                                "115": [
+                                    22
+                                ],
+                                "62": [
+                                    24
+                                ],
+                                "Solo": [
+                                    26,
+                                    19
+                                ],
+                                "49": [
+                                    103
+                                ],
+                                "121": [
+                                    1,
+                                    33
+                                ],
+                                "113": [
+                                    0,
+                                    88,
+                                    101
+                                ]
+                            },
+                            "Count Dict": {
+                                "19": 70,
+                                "33": 122,
+                                "1": 101,
+                                "11": 8,
+                                "103": 7,
+                                "22": 19,
+                                "101": 31,
+                                "26": 41,
+                                "55": 11,
+                                "54": 7,
+                                "88": 26,
+                                "24": 15,
+                                "0": 19,
+                                "6": 7,
+                                "25": 1,
+                                "93": 1,
+                                "12": 1,
+                                "98": 1,
+                                "119": 1
                             },
                             "Len Source Sents": 139,
                             "Headers": {
@@ -4370,6 +5157,93 @@
                                 "139": "Acting credits and accolades"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.\n0: \"Artists Against Racism: Artists\".\n1: In 2018, he received the Special Achievement Award for Outstanding Artistic Contribution at the Tokyo International Film Festival for directing the film The White Crow.\n2: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n3: artistsagainstracism.org\n4: Fiennes is a patron of the charity.\n5: Fiennes is also a member of the Canadian charity Artists Against Racism.\n6: His foster brother, Michael Emery, is an archaeologist.\n7: For his work behind the camera, in 2019 he received the Stanislavsky Award.\n8: Fiennes is a UNICEF UK ambassador and has undertaken work in India, Kyrgyzstan, Uganda and Romania.\n9: People believe that they've got to do a job, they've got to take on an ideology, that they've got a life to lead; they've got to survive, a job to do, it's every day inch by inch, little compromises, little ways of telling yourself this is how you should lead your life and suddenly then these things can happen.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.2667420851614113,
+                            "Rouge 1 F1 Std": 0.035509383711475516,
+                            "Rouge 2 F1 Avg": 0.097089004771421,
+                            "Rouge 2 F1 Std": 0.02057011399271089,
+                            "Summary Attribution % Avg": 0.39821626984126984,
+                            "Summary Attribution % Std": 0.20870941865960987,
+                            "Retrieved Sentence Attribution % Avg": 0.3058968253968254,
+                            "Retrieved Sentence Attribution % Std": 0.1888153286469972,
+                            "Retrieved Sentence Attribution Share Avg": 0.7766304347826086,
+                            "Retrieved Sentence Attribution Share Std": 0.2994364653058866,
+                            "Len Summary Sentences Avg": 5.425,
+                            "Len Summary Sentences Std": 1.5793590472087087,
+                            "Retrieved": [
+                                120,
+                                16,
+                                22,
+                                121,
+                                65,
+                                119,
+                                26,
+                                17,
+                                118,
+                                46
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    120,
+                                    16,
+                                    22,
+                                    121,
+                                    65,
+                                    119,
+                                    26,
+                                    17,
+                                    118,
+                                    46
+                                ]
+                            },
+                            "Count Dict": {
+                                "16": 169,
+                                "17": 62,
+                                "54": 9,
+                                "15": 6,
+                                "2": 6,
+                                "88": 8,
+                                "118": 77,
+                                "121": 4,
+                                "98": 16,
+                                "0": 12,
+                                "6": 4,
+                                "66": 10,
+                                "119": 9,
+                                "65": 2,
+                                "42": 1,
+                                "22": 4,
+                                "11": 1,
+                                "60": 2,
+                                "101": 5,
+                                "89": 5,
+                                "26": 4,
+                                "136": 2,
+                                "31": 1,
+                                "14": 1,
+                                "43": 1,
+                                "120": 1,
+                                "64": 1,
+                                "112": 1,
+                                "21": 1,
+                                "102": 1,
+                                "38": 1,
+                                "93": 1,
+                                "25": 1,
+                                "5": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -4462,6 +5336,88 @@
                                 "40": 1,
                                 "109": 1,
                                 "22": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's career, given these retrieved sentences from their Wikipedia biography.\n0: \"Artists Against Racism: Artists\".\n1: He has received various accolades including a British Academy Film Award and a Tony Award, as well as nominations for two Academy Awards and an Emmy Award.\n2: In 2018, he received the Special Achievement Award for Outstanding Artistic Contribution at the Tokyo International Film Festival for directing the film The White Crow.\n3: For his work behind the camera, in 2019 he received the Stanislavsky Award.\n4: He received a British Academy Film Award nomination for Best Actor in a Leading Role.\n5: For his performances Fiennes received a Tony Award nomination for Best Actor in a Play.\n6: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n7: artistsagainstracism.org\n8: Fiennes is a patron of the charity.\n9: Fiennes is also a patron of the Shakespeare Schools Festival, a charity that enables school children across the UK to perform Shakespeare in professional theatres.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.34138005976940944,
+                            "Rouge 1 F1 Std": 0.03888571631756357,
+                            "Rouge 2 F1 Avg": 0.16265374305121888,
+                            "Rouge 2 F1 Std": 0.028643264805316326,
+                            "Summary Attribution % Avg": 0.4414572510822511,
+                            "Summary Attribution % Std": 0.21894733585207424,
+                            "Retrieved Sentence Attribution % Avg": 0.34365764790764786,
+                            "Retrieved Sentence Attribution % Std": 0.21423942545186853,
+                            "Retrieved Sentence Attribution Share Avg": 0.7890148652053415,
+                            "Retrieved Sentence Attribution Share Std": 0.31043399734056776,
+                            "Len Summary Sentences Avg": 5.13,
+                            "Len Summary Sentences Std": 1.809171080909708,
+                            "Retrieved": [
+                                120,
+                                2,
+                                16,
+                                17,
+                                63,
+                                75,
+                                22,
+                                121,
+                                65,
+                                66
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    120,
+                                    121
+                                ],
+                                "8": [
+                                    2,
+                                    16,
+                                    17,
+                                    63,
+                                    75
+                                ],
+                                "115": [
+                                    22
+                                ],
+                                "71": [
+                                    65,
+                                    66
+                                ]
+                            },
+                            "Count Dict": {
+                                "75": 41,
+                                "16": 89,
+                                "17": 25,
+                                "2": 156,
+                                "98": 5,
+                                "119": 1,
+                                "0": 24,
+                                "66": 14,
+                                "22": 7,
+                                "88": 22,
+                                "93": 14,
+                                "54": 4,
+                                "63": 30,
+                                "6": 1,
+                                "13": 4,
+                                "1": 1,
+                                "5": 4,
+                                "24": 1,
+                                "101": 2,
+                                "105": 1,
+                                "15": 1,
+                                "136": 1,
+                                "113": 1
                             },
                             "Len Source Sents": 139,
                             "Headers": {
@@ -4629,6 +5585,93 @@
                                 "139": "Acting credits and accolades"
                             }
                         }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.\n0: There's a sort of banality, that everydayness, that I think was important.\n1: People believe that they've got to do a job, they've got to take on an ideology, that they've got a life to lead; they've got to survive, a job to do, it's every day inch by inch, little compromises, little ways of telling yourself this is how you should lead your life and suddenly then these things can happen.\n2: \"Artists Against Racism: Artists\".\n3: I find the level of hatred that people express about views that differ from theirs, and the violence of language towards others, disturbing.\"\n4: The situation affected the cast and crew to such an extent that they set up the Constant Gardener Trust to provide basic education for children of these villages.\n5: He is the eldest of six children.\n6: Fiennes was educated at St Kieran's College for one year, followed by Newtown School, a Quaker independent school in County Waterford.\n7: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n8: \"Skyfall, James Bond, review\".\n9: The Telegraph.",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.11914578187382238,
+                            "Rouge 1 F1 Std": 0.02453452184831771,
+                            "Rouge 2 F1 Avg": 0.01437970150717848,
+                            "Rouge 2 F1 Std": 0.007069829087131061,
+                            "Summary Attribution % Avg": 0.39094047619047617,
+                            "Summary Attribution % Std": 0.28156789894746004,
+                            "Retrieved Sentence Attribution % Avg": 0.2636428571428572,
+                            "Retrieved Sentence Attribution % Std": 0.2951221652191311,
+                            "Retrieved Sentence Attribution Share Avg": 0.6145061728395063,
+                            "Retrieved Sentence Attribution Share Std": 0.4319268838036061,
+                            "Len Summary Sentences Avg": 3.85,
+                            "Len Summary Sentences Std": 1.5612494995995996,
+                            "Retrieved": [
+                                49,
+                                46,
+                                120,
+                                138,
+                                64,
+                                24,
+                                29,
+                                22,
+                                86,
+                                87
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    49,
+                                    46,
+                                    120,
+                                    138,
+                                    64,
+                                    24,
+                                    29,
+                                    22,
+                                    86,
+                                    87
+                                ]
+                            },
+                            "Count Dict": {
+                                "24": 57,
+                                "66": 37,
+                                "15": 5,
+                                "88": 1,
+                                "29": 103,
+                                "22": 38,
+                                "0": 3,
+                                "1": 1,
+                                "134": 2,
+                                "9": 1,
+                                "20": 2,
+                                "25": 2,
+                                "19": 1,
+                                "50": 2,
+                                "102": 11,
+                                "136": 3,
+                                "47": 1,
+                                "124": 3,
+                                "60": 6,
+                                "30": 2,
+                                "130": 4,
+                                "121": 1,
+                                "72": 1,
+                                "123": 2,
+                                "64": 2,
+                                "52": 3,
+                                "103": 1,
+                                "119": 3,
+                                "109": 1,
+                                "54": 1,
+                                "118": 1,
+                                "2": 1,
+                                "56": 1,
+                                "58": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
                     }
                 },
                 "Evnt RAG": {
@@ -4723,6 +5766,109 @@
                                 "4": 2,
                                 "14": 1,
                                 "133": 1
+                            },
+                            "Len Source Sents": 139,
+                            "Headers": {
+                                "18": "Early life and family",
+                                "32": "Career",
+                                "118": "Personal life",
+                                "133": "Politics",
+                                "139": "Acting credits and accolades"
+                            }
+                        }
+                    },
+                    "Hard": {
+                        "Prompt": "Summarize this person's personal life, retrieved sentences from their Wikipedia biography.\n0: There's a sort of banality, that everydayness, that I think was important.\n1: People believe that they've got to do a job, they've got to take on an ideology, that they've got a life to lead; they've got to survive, a job to do, it's every day inch by inch, little compromises, little ways of telling yourself this is how you should lead your life and suddenly then these things can happen.\n2: \"Artists Against Racism: Artists\".\n3: I find the level of hatred that people express about views that differ from theirs, and the violence of language towards others, disturbing.\"\n4: The situation affected the cast and crew to such an extent that they set up the Constant Gardener Trust to provide basic education for children of these villages.\n5: He is the eldest of six children.\n6: Fiennes was educated at St Kieran's College for one year, followed by Newtown School, a Quaker independent school in County Waterford.\n7: They moved to Salisbury in England, where Fiennes finished his schooling at Bishop Wordsworth's School.\n8: Retrieved 10 April 2008 He has English, Irish and Scottish ancestry.\n9: \"Skyfall, James Bond, review\".",
+                        "Results": {
+                            "Rouge 1 F1 Avg": 0.139801030603713,
+                            "Rouge 1 F1 Std": 0.027280519373921088,
+                            "Rouge 2 F1 Avg": 0.014766627522471036,
+                            "Rouge 2 F1 Std": 0.007246536401224206,
+                            "Summary Attribution % Avg": 0.32774404761904763,
+                            "Summary Attribution % Std": 0.27569069614677505,
+                            "Retrieved Sentence Attribution % Avg": 0.2233452380952381,
+                            "Retrieved Sentence Attribution % Std": 0.24855793813739102,
+                            "Retrieved Sentence Attribution Share Avg": 0.669635126777984,
+                            "Retrieved Sentence Attribution Share Std": 0.38382508782335967,
+                            "Len Summary Sentences Avg": 4.46,
+                            "Len Summary Sentences Std": 1.9540726700918778,
+                            "Retrieved": [
+                                49,
+                                46,
+                                120,
+                                138,
+                                64,
+                                24,
+                                29,
+                                30,
+                                22,
+                                86
+                            ],
+                            "Retrieved Clusters": {
+                                "Solo": [
+                                    49,
+                                    120,
+                                    86
+                                ],
+                                "79": [
+                                    46
+                                ],
+                                "81": [
+                                    138
+                                ],
+                                "78": [
+                                    64
+                                ],
+                                "62": [
+                                    24
+                                ],
+                                "108": [
+                                    29,
+                                    30
+                                ],
+                                "115": [
+                                    22
+                                ]
+                            },
+                            "Count Dict": {
+                                "136": 6,
+                                "102": 7,
+                                "24": 56,
+                                "22": 57,
+                                "29": 44,
+                                "30": 57,
+                                "133": 1,
+                                "66": 21,
+                                "86": 3,
+                                "43": 1,
+                                "130": 10,
+                                "15": 3,
+                                "127": 1,
+                                "52": 4,
+                                "56": 1,
+                                "123": 1,
+                                "25": 7,
+                                "1": 1,
+                                "49": 1,
+                                "6": 1,
+                                "119": 4,
+                                "26": 2,
+                                "0": 2,
+                                "42": 3,
+                                "9": 5,
+                                "31": 1,
+                                "98": 1,
+                                "88": 2,
+                                "124": 1,
+                                "131": 1,
+                                "138": 1,
+                                "58": 2,
+                                "54": 1,
+                                "122": 1,
+                                "60": 2,
+                                "28": 1,
+                                "64": 1,
+                                "36": 1
                             },
                             "Len Source Sents": 139,
                             "Headers": {

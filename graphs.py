@@ -13,7 +13,6 @@ def plot_sentence_representation(metrics, title):
     retrieved_clusters = metrics["Retrieved Clusters"]
     n = metrics["Len Source Sents"]
     headers = {int(k): v for k,v in metrics["Headers"].items()}
-    colors = plt.cm.tab10.colors
 
     fig, ax = plt.subplots()
 
@@ -24,7 +23,7 @@ def plot_sentence_representation(metrics, title):
     # draw headers
     for i, header in headers.items():
         ax.axvline(i - 0.5, color="black", linestyle="--", linewidth=0.8)
-        ax.text(i - 0.3, 0.98, header, rotation=90, ha="left", va="top", fontsize=7, transform=ax.get_xaxis_transform())
+        ax.text(i - 0.3, 0.98, header, rotation=90, ha="left", va="top", fontsize=12, transform=ax.get_xaxis_transform())
 
     # retrieved sentences as dots just below x axis
     if retrieved:
@@ -32,13 +31,13 @@ def plot_sentence_representation(metrics, title):
             ax.scatter(retrieved, [-0.04] * len(retrieved), color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
         else:
             for i, (cluster, indices) in enumerate(retrieved_clusters.items()):
-                if cluster == "Solo":
+                if cluster == "Solo" or len(indices) == 1:
                     for j, idx in enumerate(indices):
-                        ax.scatter([idx], [-0.04], color=plt.cm.hsv(j / max(len(indices), 1)), edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
+                        ax.scatter([idx], [-0.04], color="red", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
                 else:
-                    ax.scatter(indices, [-0.04] * len(indices), color=colors[i % len(colors)], edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
+                    ax.scatter(indices, [-0.04] * len(indices), cmap="viridis", edgecolor="white", s=30, zorder=3, clip_on=False, transform=ax.get_xaxis_transform())
 
-    ax.set_title(title, fontsize=10)
+    ax.set_title(title, fontsize=16)
     ax.set_xlim(-0.5, n - 0.5)
 
     if retrieved:
@@ -98,9 +97,9 @@ def grouped_comparison(records, metric, x_level, hue_level=None, title=""):
             ax.bar(position, value, width, yerr=results.get(std_key, 0), capsize=4, color=colors[hue], alpha=0.85)
 
     ax.set_xticks(np.arange(len(x_values)))
-    ax.set_xticklabels(x_values)
-    ax.set_ylabel(metric)
-    ax.set_title(title)
+    ax.set_xticklabels(x_values, fontsize=14)
+    ax.set_ylabel(metric, fontsize=14)
+    ax.set_title(title, fontsize=16)
 
     if hue_level is not None and real_hues and len(real_hues) > 1:
         ax.legend(handles=[Patch(color=colors[h], alpha=0.85, label=h) for h in real_hues], title=hue_level)
