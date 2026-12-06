@@ -17,3 +17,9 @@ Use --n to specify number of randomly selected bios, or --bio for a specific lis
 ```bash
    sbatch scripts/run_model.sh
 ```
+
+## Testing
+pip install requirements.txt
+```bash
+   streamlit run app.py
+```
