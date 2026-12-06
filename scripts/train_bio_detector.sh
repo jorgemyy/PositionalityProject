@@ -26,7 +26,6 @@ PROJECT_DIR=/projects/jemi2768/PositionalityProject/
 VENV_DIR=$PROJECT_DIR/venvs/pos_venv
 
 # activate env
-source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate $VENV_DIR
 
 cd $PROJECT_DIR
