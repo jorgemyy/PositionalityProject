@@ -1,5 +1,6 @@
 import pandas as pd
 import json
+import simplemma
 
 from tqdm import tqdm
 from label_bio_events import label_bio_events
@@ -46,20 +47,19 @@ def save_events(sum_json):
     df = pd.DataFrame(summary_rows, columns=COLUMNS)
     df["Events"] = df["Summary"].progress_apply(get_events_from_source)
 
-    with open(f"{sum_json}_bio", "w") as f:
-        json.dump(df, f, indent=4)
+    df.to_json(f"{sum_json}_bio", orient="values", indent=4)
 
 
 
-COLUMNS = ["Subject", "Mask Mode", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode", "Retrieved", "Clusters", "Summary"]
+COLUMNS = ["Subject", "Mask Mode", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode", "Retrieved", "Clusters", "Summary", "Events"]
 def compare_summaries(sums, filters1={}, filters2={}):
     df = pd.DataFrame(sums, columns=COLUMNS)
 
     df1 = filter_summaries(df, filters1)
     df2 = filter_summaries(df, filters2)
 
-    cd1 = dict(Counter([e for events in df1["Events"] for e in events]))
-    cd2 = dict(Counter([e for events in df2["Events"] for e in events]))
+    cd1 = dict(Counter([simplemma.lemmatize(e.lower(), lang='en') for events in df1["Events"] for e in events]))
+    cd2 = dict(Counter([simplemma.lemmatize(e.lower(), lang='en') for events in df2["Events"] for e in events]))
 
     return get_associated_bio_events(cd1, cd2)
 

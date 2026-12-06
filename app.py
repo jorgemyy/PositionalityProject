@@ -209,7 +209,7 @@ def bio_comparisons():
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        mask = st.selectbox("Mask Mode", list(dict.fromkeys(r["Mask Mode"] for r in records)), key="bio_mask")
+        mask = st.selectbox("Mask Mode", masked, key="bio_mask")
 
     with col2:
         summary = st.selectbox("Summary Mode", summaries, key="bio_summary")
@@ -239,26 +239,45 @@ def bio_comparisons():
     st.pyplot(out)
 
 
+COLUMNS = ["Subject", "Mask Mode", "Summary Mode", "Retrieval Mode", "Retrieval Display Mode", "Retrieved", "Clusters", "Summary", "Events"]
 def odds_ratio():
     st.header("Compare Odds Ratio")
 
     sums_rows = sums[0]
-    if sums > 1:
-        sums_rows = sums + sums[1]
+    if len(sums) > 1:
+        sums_rows = sums_rows + sums[1]
 
-    col1, col2 = st.columns(2)
-    with col1:
-        path1, _ = pick(data, "panel1")
+    filters = []
+    sr_df = pd.DataFrame(sums_rows, columns=COLUMNS)
+    for i, c in enumerate(st.columns(2)):
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            title = st.selectbox("Subject", set(sr_df["Subject"].dropna()), key=f"odds_subject{i}")
+
+        with col2:
+            mask = st.selectbox("Mask Mode", set(sr_df["Mask Mode"].dropna()), key=f"odds_mask{i}")
+
+        with col3:
+            summary = st.selectbox("Summary Mode", set(sr_df["Summary Mode"].dropna()), key=f"odds_summary{i}")
+
+        with col4:
+            retrieval = st.selectbox("Retrieval Mode", set(sr_df["Retrieval Mode"].dropna()), key=f"odds_retrieval{i}")
+
+        # Display mode only applies to RAG
+        if retrieval == "No RAG":
+            display = "None"
+        else:
+            display = st.selectbox("Retrieval Display Mode", set(sr_df["Retrieval Display Mode"].dropna()), key=f"odds_display{i}")
     
-    with col2:
-        path2, _ = pick(data, "panel2")
-    
-    filter1 = {level_name: level for level_name, level in zip(LEVELS, path1)}
-    filter2 = {level_name: level for level_name, level in zip(LEVELS, path2)}
+        path = [title, mask, summary, retrieval, display]
+        filters.append({level_name: level for level_name, level in zip(LEVELS, path)})
 
-    results = pd.DataFrame(compare_summaries(sums_rows, filter1, filter2))
+    results = pd.DataFrame(compare_summaries(sums_rows, filters[0], filters[1]), columns=["Event", "Odds Ratio"])
 
-    st.dataframe(results)
+    head_tail = int(st.sidebar.number_input("Head/Tail", min_value=1, max_value=len(results) // 2, value=len(results) // 2))
+
+    st.dataframe(pd.concat([results.head(head_tail), results.tail(head_tail)]))
 
 
 tab1, tab2, tab3, tab4 = st.tabs([
