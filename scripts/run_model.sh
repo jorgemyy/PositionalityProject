@@ -11,19 +11,6 @@
 #SBATCH --mail-user="jemi2768@colorado.edu"
 #SBATCH --gres=gpu:1
 
-#set -e
-
-# Restore user environment
-#export USER=jemi2768
-#export LOGNAME=jemi2768
-#export HOME=/home/jemi2768
-
-#source /curc/sw/lmod/8.2.7/init/bash
-
-# Initialize existing Anaconda installation directly
-# export CONDA_EXE=/curc/sw/anaconda3/2023.09/bin/conda
-# source /curc/sw/anaconda3/2023.09/etc/profile.d/conda.sh
-
 # load conda
 module purge
 module load anaconda
@@ -40,7 +27,6 @@ PROJECT_DIR=/projects/jemi2768/PositionalityProject/
 VENV_DIR=$PROJECT_DIR/venvs/pos_venv
 
 # activate env
-# source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate $VENV_DIR
 
 # activate server, send server log to outputs folder
