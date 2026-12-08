@@ -23,3 +23,5 @@ pip install requirements.txt
 ```bash
    streamlit run app.py
 ```
+Upload results/FINAL-out-200-MSRF.json in first upload bar
+Upload results/FINAL-summaries-bio-MS.json and results/FINAL-summaries-bio-RF.json in second upload bar
